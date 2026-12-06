@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>210일 피크 구간 분석기</title>
+  <title>210일 피크 구간(6분·30분) 자동 분석기</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -15,7 +15,7 @@
       line-height: 1.45;
     }
     .box {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto 14px;
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -79,17 +79,17 @@
 </head>
 <body>
   <div class="box">
-    <h1>210일 피크 구간(6분·30분) 분석기</h1>
-    <p class="muted">주 선택, 날짜/기록 직접 입력, 월중 최고 요약, Google Fit 210일 분할 조회(30일 단위)</p>
+    <h1>210일 피크 구간(6분·30분) 자동 분석기</h1>
+    <p class="muted">Google Fit 210일(30일 분할) 1분 버킷에서 연속 6분·30분 피크를 자동 계산하고, 주/월별로 확인·수정할 수 있습니다.</p>
     <div class="row">
       <input id="clientId" type="text" value="724189109908-d40kro4qtsl1n2ifnjorqpuuic583u7r.apps.googleusercontent.com" placeholder="Google OAuth Client ID" />
       <button id="saveClient" type="button">ID 저장</button>
-      <button id="fetchFit" class="primary" type="button">Google Fit 210일 조회</button>
-      <button id="resetAll" type="button">기록 초기화</button>
+      <button id="fetchFit" class="primary" type="button">Google Fit 210일 조회 및 피크 계산</button>
+      <button id="resetAll" type="button">수동 기록 초기화</button>
     </div>
     <div class="row">
       <span id="statusText" class="muted">상태: 대기 중</span>
-      <span id="countText" class="muted">· 입력된 주: 0개</span>
+      <span id="countText" class="muted">· 자동 계산된 주: 0개 · 수동 입력: 0개</span>
     </div>
   </div>
 
@@ -102,12 +102,12 @@
     <div id="weekList" class="weeks"></div>
     <div class="grid">
       <div class="card">
-        <div class="muted">선택 주 최고 6분 피크 (360초)</div>
+        <div class="muted">선택 주 최고 6분 피크 (360초 · 연속 6분)</div>
         <div id="p6Val" class="big">-</div>
         <div id="p6Sub" class="muted">기록 없음</div>
       </div>
       <div class="card">
-        <div class="muted">선택 주 최고 30분 피크 (1,800초)</div>
+        <div class="muted">선택 주 최고 30분 피크 (1,800초 · 연속 30분)</div>
         <div id="p30Val" class="big">-</div>
         <div id="p30Sub" class="muted">기록 없음</div>
       </div>
@@ -115,12 +115,12 @@
   </div>
 
   <div class="box">
-    <h2>2. 선택한 주 기록 입력 / 수정</h2>
+    <h2>2. 선택한 주 기록 입력 / 수정 (수동 저장 시 자동 계산보다 우선)</h2>
     <p id="selWeekTitle" class="muted">선택된 주: -</p>
     <div class="grid">
       <div>
         <div class="muted">6분 피크 날짜</div>
-        <input id="d6" type="date" value="2026-10-05" style="width:100%; margin-top:4px;" />
+        <input id="d6" type="date" style="width:100%; margin-top:4px;" />
       </div>
       <div>
         <div class="muted">6분 피크 거리 (km)</div>
@@ -132,7 +132,7 @@
       </div>
       <div>
         <div class="muted">30분 피크 날짜</div>
-        <input id="d30" type="date" value="2026-09-17" style="width:100%; margin-top:4px;" />
+        <input id="d30" type="date" style="width:100%; margin-top:4px;" />
       </div>
       <div>
         <div class="muted">30분 피크 거리 (km)</div>
@@ -145,7 +145,7 @@
     </div>
     <div class="row">
       <button id="saveRec" class="primary" type="button">이 주 기록 저장</button>
-      <button id="delRec" type="button">이 주 기록 삭제</button>
+      <button id="delRec" type="button">이 주 수동 기록 삭제</button>
     </div>
   </div>
 
@@ -175,9 +175,11 @@
     const DAYS_SPAN = 210;
     const CLIENT_KEY = "ne_fit_client_id";
     const REC_KEY = "ne_fit_week_records";
+    const AUTO_KEY = "ne_fit_auto_peaks_v1";
 
     let weeks = [];
-    let records = {};
+    let manualRecords = {};
+    let autoRecords = {};
     let selectedId = null;
 
     const $ = (id) => document.getElementById(id);
@@ -234,28 +236,38 @@
           id,
           label: `W${idx} (${md(curStart)}~${md(curEnd)})`,
           month,
+          startMs: new Date(curStart.getFullYear(), curStart.getMonth(), curStart.getDate(), 0, 0, 0, 0).getTime(),
+          endMs: new Date(curEnd.getFullYear(), curEnd.getMonth(), curEnd.getDate(), 23, 59, 59, 999).getTime(),
           startYmd: ymd(curStart),
           endYmd: ymd(curEnd)
         });
         curEnd = new Date(curStart.getTime() - DAY_MS);
         idx += 1;
       }
-      if (list.length === 0) {
-        list.push({
-          id: "W01_fallback",
-          label: "W01 (최근 7일)",
-          month: "2026-12",
-          startYmd: "2026-12-01",
-          endYmd: "2026-12-07"
-        });
-      }
       return list;
     }
 
-    function hasRec(id) {
-      const r = records[id];
-      if (!r) return false;
-      return Number(r.best6m?.km) > 0 || Boolean(r.best6m?.date) || Number(r.best30m?.km) > 0 || Boolean(r.best30m?.date);
+    function getEffectiveRecord(id) {
+      const a = autoRecords[id] || {};
+      const m = manualRecords[id] || {};
+      const b6 = {
+        km: Number(m.best6m?.km) > 0 ? Number(m.best6m.km) : (Number(a.best6m?.km) || 0),
+        date: m.best6m?.date || a.best6m?.date || "",
+        pace: m.best6m?.pace || a.best6m?.pace || "",
+        source: Number(m.best6m?.km) > 0 ? "수동" : (Number(a.best6m?.km) > 0 ? "자동" : "")
+      };
+      const b30 = {
+        km: Number(m.best30m?.km) > 0 ? Number(m.best30m.km) : (Number(a.best30m?.km) || 0),
+        date: m.best30m?.date || a.best30m?.date || "",
+        pace: m.best30m?.pace || a.best30m?.pace || "",
+        source: Number(m.best30m?.km) > 0 ? "수동" : (Number(a.best30m?.km) > 0 ? "자동" : "")
+      };
+      return { best6m: b6, best30m: b30 };
+    }
+
+    function hasAnyRecord(id) {
+      const r = getEffectiveRecord(id);
+      return Number(r.best6m?.km) > 0 || Number(r.best30m?.km) > 0;
     }
 
     function renderMonths() {
@@ -287,7 +299,7 @@
         btn.textContent = w.label;
         const cls = [];
         if (w.id === selectedId) cls.push("active");
-        if (hasRec(w.id)) cls.push("has-rec");
+        if (hasAnyRecord(w.id)) cls.push("has-rec");
         btn.className = cls.join(" ");
         btn.addEventListener("click", () => {
           selectedId = w.id;
@@ -298,8 +310,9 @@
         box.appendChild(btn);
       });
 
-      const cnt = Object.keys(records).filter((k) => hasRec(k)).length;
-      $("countText").textContent = `· 입력된 주: ${cnt}개`;
+      const autoCnt = Object.keys(autoRecords).filter((k) => Number(autoRecords[k]?.best6m?.km) > 0 || Number(autoRecords[k]?.best30m?.km) > 0).length;
+      const manCnt = Object.keys(manualRecords).filter((k) => Number(manualRecords[k]?.best6m?.km) > 0 || Number(manualRecords[k]?.best30m?.km) > 0).length;
+      $("countText").textContent = `· 자동 계산된 주: ${autoCnt}개 · 수동 입력: ${manCnt}개`;
     }
 
     function renderDetail() {
@@ -311,24 +324,24 @@
         $("p30Sub").textContent = "선택된 주 없음";
         return;
       }
-      const r = records[w.id] || {};
-      const b6 = r.best6m || {};
-      const b30 = r.best30m || {};
+      const r = getEffectiveRecord(w.id);
+      const b6 = r.best6m;
+      const b30 = r.best30m;
 
-      if (Number(b6.km) > 0) {
-        $("p6Val").textContent = `${Number(b6.km).toFixed(2)} km`;
-        $("p6Sub").textContent = `페이스 ${b6.pace || autoPace(b6.km, 6)} · 날짜 ${b6.date || "미입력"} · ${w.label}`;
+      if (b6.km > 0) {
+        $("p6Val").textContent = `${b6.km.toFixed(2)} km`;
+        $("p6Sub").textContent = `페이스 ${b6.pace || autoPace(b6.km, 6)} · 날짜 ${b6.date || "미입력"} · ${b6.source} · ${w.label}`;
       } else {
         $("p6Val").textContent = "-";
-        $("p6Sub").textContent = `6분 기록 미입력 · ${w.label}`;
+        $("p6Sub").textContent = `6분 기록 없음 · ${w.label}`;
       }
 
-      if (Number(b30.km) > 0) {
-        $("p30Val").textContent = `${Number(b30.km).toFixed(2)} km`;
-        $("p30Sub").textContent = `페이스 ${b30.pace || autoPace(b30.km, 30)} · 날짜 ${b30.date || "미입력"} · ${w.label}`;
+      if (b30.km > 0) {
+        $("p30Val").textContent = `${b30.km.toFixed(2)} km`;
+        $("p30Sub").textContent = `페이스 ${b30.pace || autoPace(b30.km, 30)} · 날짜 ${b30.date || "미입력"} · ${b30.source} · ${w.label}`;
       } else {
         $("p30Val").textContent = "-";
-        $("p30Sub").textContent = `30분 기록 미입력 · ${w.label}`;
+        $("p30Sub").textContent = `30분 기록 없음 · ${w.label}`;
       }
     }
 
@@ -339,13 +352,13 @@
         return;
       }
       $("selWeekTitle").textContent = `선택된 주: ${w.label} (${w.startYmd} ~ ${w.endYmd})`;
-      const r = records[w.id] || {};
-      if (r.best6m?.date) $("d6").value = r.best6m.date;
-      $("km6").value = r.best6m?.km ?? "";
-      $("pace6").value = r.best6m?.pace ?? "";
-      if (r.best30m?.date) $("d30").value = r.best30m.date;
-      $("km30").value = r.best30m?.km ?? "";
-      $("pace30").value = r.best30m?.pace ?? "";
+      const r = getEffectiveRecord(w.id);
+      $("d6").value = r.best6m.date || "";
+      $("km6").value = r.best6m.km > 0 ? r.best6m.km : "";
+      $("pace6").value = r.best6m.pace || "";
+      $("d30").value = r.best30m.date || "";
+      $("km30").value = r.best30m.km > 0 ? r.best30m.km : "";
+      $("pace30").value = r.best30m.pace || "";
     }
 
     function renderMonthsTable() {
@@ -355,16 +368,13 @@
           map.set(w.month, { month: w.month, b6: null, b30: null });
         }
         const entry = map.get(w.month);
-        const r = records[w.id];
-        if (!r) continue;
+        const r = getEffectiveRecord(w.id);
 
-        const km6 = Number(r.best6m?.km);
-        if (km6 > 0 && (!entry.b6 || km6 > entry.b6.km)) {
-          entry.b6 = { km: km6, pace: r.best6m.pace || autoPace(km6, 6), date: r.best6m.date || "-" };
+        if (r.best6m.km > 0 && (!entry.b6 || r.best6m.km > entry.b6.km)) {
+          entry.b6 = { km: r.best6m.km, pace: r.best6m.pace || autoPace(r.best6m.km, 6), date: r.best6m.date || "-" };
         }
-        const km30 = Number(r.best30m?.km);
-        if (km30 > 0 && (!entry.b30 || km30 > entry.b30.km)) {
-          entry.b30 = { km: km30, pace: r.best30m.pace || autoPace(km30, 30), date: r.best30m.date || "-" };
+        if (r.best30m.km > 0 && (!entry.b30 || r.best30m.km > entry.b30.km)) {
+          entry.b30 = { km: r.best30m.km, pace: r.best30m.pace || autoPace(r.best30m.km, 30), date: r.best30m.date || "-" };
         }
       }
 
@@ -385,6 +395,82 @@
       renderDetail();
       fillForm();
       renderMonthsTable();
+    }
+
+    function extractBucketMeters(bucket) {
+      let meters = 0;
+      const datasets = Array.isArray(bucket?.dataset) ? bucket.dataset : [];
+      for (const ds of datasets) {
+        const points = Array.isArray(ds?.point) ? ds.point : [];
+        for (const pt of points) {
+          const vals = Array.isArray(pt?.value) ? pt.value : [];
+          for (const v of vals) {
+            if (typeof v?.fpVal === "number" && Number.isFinite(v.fpVal)) meters += v.fpVal;
+            else if (typeof v?.intVal === "number" && Number.isFinite(v.intVal)) meters += v.intVal;
+          }
+        }
+      }
+      return meters;
+    }
+
+    function computePeaksFromBuckets(buckets) {
+      // 1분 버킷을 시간순 정렬하고 6분(6개) / 30분(30개) 슬라이딩 윈도우 피크 산출
+      const minutes = buckets
+        .map((b) => {
+          const startMs = Number(b.startTimeMillis) || 0;
+          const endMs = Number(b.endTimeMillis) || startMs;
+          return {
+            startMs,
+            endMs,
+            meters: extractBucketMeters(b)
+          };
+        })
+        .filter((x) => x.startMs > 0)
+        .sort((a, b) => a.startMs - b.startMs);
+
+      function bestWindow(winCount, minsLabel) {
+        const nextAuto = {};
+        for (const w of weeks) {
+          const wMins = minutes.filter((m) => m.startMs >= w.startMs && m.startMs <= w.endMs);
+          if (wMins.length < winCount) continue;
+
+          let sum = 0;
+          for (let i = 0; i < winCount; i++) sum += wMins[i].meters;
+          let maxMeters = sum;
+          let maxEndMs = wMins[winCount - 1].endMs || wMins[winCount - 1].startMs;
+
+          for (let i = winCount; i < wMins.length; i++) {
+            sum += wMins[i].meters - wMins[i - winCount].meters;
+            if (sum > maxMeters) {
+              maxMeters = sum;
+              maxEndMs = wMins[i].endMs || wMins[i].startMs;
+            }
+          }
+
+          if (maxMeters > 0) {
+            const km = Number((maxMeters / 1000).toFixed(2));
+            nextAuto[w.id] = {
+              km,
+              pace: autoPace(km, minsLabel),
+              date: ymd(new Date(maxEndMs))
+            };
+          }
+        }
+        return nextAuto;
+      }
+
+      const w6 = bestWindow(6, 6);
+      const w30 = bestWindow(30, 30);
+      const merged = {};
+      for (const w of weeks) {
+        if (w6[w.id] || w30[w.id]) {
+          merged[w.id] = {
+            best6m: w6[w.id] || { km: 0, pace: "", date: "" },
+            best30m: w30[w.id] || { km: 0, pace: "", date: "" }
+          };
+        }
+      }
+      return { merged, totalMinutes: minutes.length };
     }
 
     function loadGis() {
@@ -431,7 +517,7 @@
       let cursor = startMs;
       let idx = 1;
       const totalChunks = Math.ceil((endMs - startMs) / chunkMs);
-      let totalBuckets = 0;
+      const allBuckets = [];
       const chunksInfo = [];
 
       while (cursor < endMs) {
@@ -452,18 +538,18 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        const bCount = Array.isArray(data.bucket) ? data.bucket.length : 0;
-        totalBuckets += bCount;
+        const bList = Array.isArray(data.bucket) ? data.bucket : [];
+        allBuckets.push(...bList);
         chunksInfo.push({
           part: `${idx}/${totalChunks}`,
           range: `${ymd(new Date(cursor))} ~ ${ymd(new Date(next))}`,
-          buckets: bCount
+          buckets: bList.length
         });
         cursor = next;
         idx += 1;
       }
 
-      return { totalBuckets, chunksInfo };
+      return { allBuckets, chunksInfo };
     }
 
     $("saveClient").addEventListener("click", () => {
@@ -473,10 +559,7 @@
     });
 
     $("saveRec").addEventListener("click", () => {
-      if (!selectedId) {
-        logMsg("저장 불가", "먼저 주 버튼을 선택해 주세요.");
-        return;
-      }
+      if (!selectedId) return;
       const w = weeks.find((x) => x.id === selectedId);
       const km6 = parseFloat($("km6").value);
       const km30 = parseFloat($("km30").value);
@@ -485,32 +568,32 @@
       const p6 = $("pace6").value.trim() || (km6 > 0 ? autoPace(km6, 6) : "");
       const p30 = $("pace30").value.trim() || (km30 > 0 ? autoPace(km30, 30) : "");
 
-      records[w.id] = {
+      manualRecords[w.id] = {
         best6m: { km: km6 > 0 ? km6 : 0, pace: p6, date: d6 },
         best30m: { km: km30 > 0 ? km30 : 0, pace: p30, date: d30 }
       };
-      localStorage.setItem(REC_KEY, JSON.stringify(records));
+      localStorage.setItem(REC_KEY, JSON.stringify(manualRecords));
       renderAll();
-      logMsg("주 기록 저장됨", { week: w.label, record: records[w.id] });
+      logMsg("수동 기록 저장됨", { week: w.label, record: manualRecords[w.id] });
     });
 
     $("delRec").addEventListener("click", () => {
       if (!selectedId) return;
-      delete records[selectedId];
-      localStorage.setItem(REC_KEY, JSON.stringify(records));
+      delete manualRecords[selectedId];
+      localStorage.setItem(REC_KEY, JSON.stringify(manualRecords));
       renderAll();
-      logMsg("주 기록 삭제됨", { id: selectedId });
+      logMsg("수동 기록 삭제됨", { id: selectedId });
     });
 
     $("resetAll").addEventListener("click", () => {
-      records = {};
-      localStorage.setItem(REC_KEY, JSON.stringify(records));
+      manualRecords = {};
+      localStorage.setItem(REC_KEY, JSON.stringify(manualRecords));
       renderAll();
-      logMsg("전체 기록 초기화", {});
+      logMsg("수동 기록 전체 초기화", {});
     });
 
     $("fetchFit").addEventListener("click", async () => {
-      logMsg("버튼 클릭 감지", "Google Fit 210일 조회 시작");
+      logMsg("버튼 클릭 감지", "Google Fit 210일 조회 및 피크 계산 시작");
       const cid = $("clientId").value.trim();
       if (!cid) {
         $("statusText").textContent = "상태: Client ID 필요";
@@ -521,12 +604,23 @@
       try {
         $("statusText").textContent = "상태: GIS 불러오는 중...";
         await loadGis();
-        $("statusText").textContent = "상태: Google 인증 팝업 대기 중...";
+        $("statusText").textContent = "상태: Google 인증 중...";
         const token = await getToken(cid);
         $("statusText").textContent = "상태: 210일(30일 분할) 조회 중...";
-        const info = await fetchFit210(token);
-        $("statusText").textContent = `상태: 조회 완료 (${info.totalBuckets}버킷)`;
-        logMsg("210일 분할 조회 성공", info);
+        const { allBuckets, chunksInfo } = await fetchFit210(token);
+        $("statusText").textContent = "상태: 6분·30분 피크 계산 중...";
+        const { merged, totalMinutes } = computePeaksFromBuckets(allBuckets);
+        autoRecords = merged;
+        localStorage.setItem(AUTO_KEY, JSON.stringify(autoRecords));
+        renderAll();
+        const activeWeeks = Object.keys(autoRecords).length;
+        $("statusText").textContent = `상태: 완료 (${allBuckets.length}버킷 · 기록 있는 주 ${activeWeeks}개)`;
+        logMsg("210일 피크 자동 계산 완료", {
+          totalBuckets: allBuckets.length,
+          totalMinutes,
+          activeWeeks,
+          chunks: chunksInfo
+        });
       } catch (err) {
         $("statusText").textContent = "상태: 조회 오류";
         logMsg("조회 실패", err.message || String(err));
@@ -542,16 +636,21 @@
     try {
       const savedCid = localStorage.getItem(CLIENT_KEY);
       if (savedCid) $("clientId").value = savedCid;
-      const savedRec = localStorage.getItem(REC_KEY);
-      records = savedRec ? JSON.parse(savedRec) : {};
+      manualRecords = JSON.parse(localStorage.getItem(REC_KEY) || "{}");
+      autoRecords = JSON.parse(localStorage.getItem(AUTO_KEY) || "{}");
     } catch (_) {
-      records = {};
+      manualRecords = {};
+      autoRecords = {};
     }
 
     weeks = makeWeeks();
     selectedId = weeks[0] ? weeks[0].id : null;
     renderAll();
-    logMsg("초기화 완료", { totalWeeks: weeks.length, selectedWeek: weeks[0]?.label || "-" });
+    logMsg("초기화 완료", {
+      totalWeeks: weeks.length,
+      autoWeeksLoaded: Object.keys(autoRecords).length,
+      manualWeeksLoaded: Object.keys(manualRecords).length
+    });
   </script>
 </body>
 </html>

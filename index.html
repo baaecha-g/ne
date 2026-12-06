@@ -43,7 +43,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-height: 210px;
+      max-height: 220px;
       overflow-y: auto;
       margin-top: 10px;
       padding: 4px 0;
@@ -82,7 +82,7 @@
     <h1>210일 피크 구간(6분·30분) 분석기</h1>
     <p class="muted">주 선택, 날짜/기록 직접 입력, 월중 최고 요약, Google Fit 210일 분할 조회(30일 단위)</p>
     <div class="row">
-      <input id="clientId" type="text" placeholder="Google OAuth Client ID" />
+      <input id="clientId" type="text" value="724189109908-d40kro4qtsl1n2ifnjorqpuuic583u7r.apps.googleusercontent.com" placeholder="Google OAuth Client ID" />
       <button id="saveClient" type="button">ID 저장</button>
       <button id="fetchFit" class="primary" type="button">Google Fit 210일 조회</button>
       <button id="resetAll" type="button">기록 초기화</button>
@@ -120,7 +120,7 @@
     <div class="grid">
       <div>
         <div class="muted">6분 피크 날짜</div>
-        <input id="d6" type="date" style="width:100%; margin-top:4px;" />
+        <input id="d6" type="date" value="2026-10-05" style="width:100%; margin-top:4px;" />
       </div>
       <div>
         <div class="muted">6분 피크 거리 (km)</div>
@@ -132,7 +132,7 @@
       </div>
       <div>
         <div class="muted">30분 피크 날짜</div>
-        <input id="d30" type="date" style="width:100%; margin-top:4px;" />
+        <input id="d30" type="date" value="2026-09-17" style="width:100%; margin-top:4px;" />
       </div>
       <div>
         <div class="muted">30분 피크 거리 (km)</div>
@@ -185,15 +185,15 @@
     function logMsg(title, info) {
       const now = new Date().toLocaleTimeString("ko-KR");
       const body = typeof info === "string" ? info : JSON.stringify(info, null, 2);
-      $("logBox").textContent = `[${now}] ${title}\n${body}`;
+      if ($("logBox")) $("logBox").textContent = `[${now}] ${title}\n${body}`;
     }
 
     window.addEventListener("error", (e) => {
-      logMsg("전역 스크립트 오류", `${e.message || e.type} (${e.filename || ""}:${e.lineno || ""})`);
+      logMsg("전역 오류", `${e.message || e.type} (${e.lineno || 0}줄)`);
     });
 
     window.addEventListener("unhandledrejection", (e) => {
-      logMsg("비동기 오류", e.reason ? (e.reason.message || String(e.reason)) : "알 수 없는 오류");
+      logMsg("비동기 오류", e.reason ? (e.reason.message || String(e.reason)) : "오류");
     });
 
     function ymd(dt) {
@@ -226,7 +226,7 @@
       const list = [];
       let curEnd = new Date(endBound);
       let idx = 1;
-      while (curEnd >= startBound) {
+      while (curEnd >= startBound && idx <= 35) {
         const curStart = new Date(Math.max(startBound.getTime(), curEnd.getTime() - 6 * DAY_MS));
         const id = `W${String(idx).padStart(2, "0")}_${ymd(curStart)}_${ymd(curEnd)}`;
         const month = `${curEnd.getFullYear()}-${String(curEnd.getMonth() + 1).padStart(2, "0")}`;
@@ -239,6 +239,15 @@
         });
         curEnd = new Date(curStart.getTime() - DAY_MS);
         idx += 1;
+      }
+      if (list.length === 0) {
+        list.push({
+          id: "W01_fallback",
+          label: "W01 (최근 7일)",
+          month: "2026-12",
+          startYmd: "2026-12-01",
+          endYmd: "2026-12-07"
+        });
       }
       return list;
     }
@@ -331,10 +340,10 @@
       }
       $("selWeekTitle").textContent = `선택된 주: ${w.label} (${w.startYmd} ~ ${w.endYmd})`;
       const r = records[w.id] || {};
-      $("d6").value = r.best6m?.date || "";
+      if (r.best6m?.date) $("d6").value = r.best6m.date;
       $("km6").value = r.best6m?.km ?? "";
       $("pace6").value = r.best6m?.pace ?? "";
-      $("d30").value = r.best30m?.date || "";
+      if (r.best30m?.date) $("d30").value = r.best30m.date;
       $("km30").value = r.best30m?.km ?? "";
       $("pace30").value = r.best30m?.pace ?? "";
     }
@@ -400,8 +409,7 @@
       });
     }
 
-    async function getToken(clientId) {
-      await loadGis();
+    function getToken(clientId) {
       return new Promise((resolve, reject) => {
         const tc = window.google.accounts.oauth2.initTokenClient({
           client_id: clientId,
@@ -409,7 +417,7 @@
           callback: (resp) => {
             if (resp && resp.error) reject(new Error(resp.error));
             else if (resp && resp.access_token) resolve(resp.access_token);
-            else reject(new Error("토큰 발급 실패"));
+            else reject(new Error("토큰 발급 실패 또는 팝업 닫힘"));
           }
         });
         tc.requestAccessToken({ prompt: "" });
@@ -428,6 +436,7 @@
 
       while (cursor < endMs) {
         const next = Math.min(cursor + chunkMs, endMs);
+        logMsg("30일 분할 조회 진행 중", `${idx}/${totalChunks} 구간 요청 중...`);
         const res = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
           method: "POST",
           headers: {
@@ -460,12 +469,15 @@
     $("saveClient").addEventListener("click", () => {
       const v = $("clientId").value.trim();
       localStorage.setItem(CLIENT_KEY, v);
-      logMsg("Client ID 저장", { clientId: v || "(비움)" });
+      logMsg("Client ID 저장됨", { clientId: v || "(비움)" });
     });
 
     $("saveRec").addEventListener("click", () => {
+      if (!selectedId) {
+        logMsg("저장 불가", "먼저 주 버튼을 선택해 주세요.");
+        return;
+      }
       const w = weeks.find((x) => x.id === selectedId);
-      if (!w) return;
       const km6 = parseFloat($("km6").value);
       const km30 = parseFloat($("km30").value);
       const d6 = $("d6").value || "";
@@ -489,3 +501,57 @@
       renderAll();
       logMsg("주 기록 삭제됨", { id: selectedId });
     });
+
+    $("resetAll").addEventListener("click", () => {
+      records = {};
+      localStorage.setItem(REC_KEY, JSON.stringify(records));
+      renderAll();
+      logMsg("전체 기록 초기화", {});
+    });
+
+    $("fetchFit").addEventListener("click", async () => {
+      logMsg("버튼 클릭 감지", "Google Fit 210일 조회 시작");
+      const cid = $("clientId").value.trim();
+      if (!cid) {
+        $("statusText").textContent = "상태: Client ID 필요";
+        logMsg("오류", "OAuth Client ID를 먼저 입력하세요.");
+        return;
+      }
+      localStorage.setItem(CLIENT_KEY, cid);
+      try {
+        $("statusText").textContent = "상태: GIS 불러오는 중...";
+        await loadGis();
+        $("statusText").textContent = "상태: Google 인증 팝업 대기 중...";
+        const token = await getToken(cid);
+        $("statusText").textContent = "상태: 210일(30일 분할) 조회 중...";
+        const info = await fetchFit210(token);
+        $("statusText").textContent = `상태: 조회 완료 (${info.totalBuckets}버킷)`;
+        logMsg("210일 분할 조회 성공", info);
+      } catch (err) {
+        $("statusText").textContent = "상태: 조회 오류";
+        logMsg("조회 실패", err.message || String(err));
+      }
+    });
+
+    $("monthSelect").addEventListener("change", () => {
+      renderWeeks();
+      renderDetail();
+      fillForm();
+    });
+
+    try {
+      const savedCid = localStorage.getItem(CLIENT_KEY);
+      if (savedCid) $("clientId").value = savedCid;
+      const savedRec = localStorage.getItem(REC_KEY);
+      records = savedRec ? JSON.parse(savedRec) : {};
+    } catch (_) {
+      records = {};
+    }
+
+    weeks = makeWeeks();
+    selectedId = weeks[0] ? weeks[0].id : null;
+    renderAll();
+    logMsg("초기화 완료", { totalWeeks: weeks.length, selectedWeek: weeks[0]?.label || "-" });
+  </script>
+</body>
+</html>

@@ -99,3 +99,55 @@ async function fetchAggregatedFitRange(accessToken, options = {}) {
     chunks: chunkSummaries,
   };
 }
+<div id="week-picker" style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;"></div>
+
+<div id="week-result" style="border:1px solid #ddd; border-radius:10px; padding:14px;">
+  <h3 id="selected-week-title">주를 선택하세요</h3>
+  <p id="peak-6m">최고 6분 피크: -</p>
+  <p id="peak-30m">최고 30분 피크: -</p>
+</div>
+
+<script>
+  // 알고 계신 주별 기록을 여기에 채워 넣거나 구글 핏/직접 입력 데이터와 연결합니다.
+  const weeklyRecords = [
+    {
+      weekId: "2026-W49",
+      label: "12월 1주 (12/01~12/07)",
+      month: "2026-12",
+      best6m: { distanceKm: 1.68, pace: "3'34\"/km", date: "2026-12-07" },
+      best30m: { distanceKm: 5.04, pace: "5'57\"/km", date: "2026-12-07" }
+    }
+  ];
+
+  const pickerEl = document.getElementById("week-picker");
+  const titleEl = document.getElementById("selected-week-title");
+  const p6El = document.getElementById("peak-6m");
+  const p30El = document.getElementById("peak-30m");
+
+  function renderWeek(week) {
+    titleEl.textContent = `${week.label} (${week.month})`;
+    p6El.textContent = `최고 6분 피크: ${week.best6m.distanceKm} km · ${week.best6m.pace} (${week.best6m.date})`;
+    p30El.textContent = `최고 30분 피크: ${week.best30m.distanceKm} km · ${week.best30m.pace} (${week.best30m.date})`;
+
+    document.querySelectorAll("#week-picker button").forEach((btn) => {
+      btn.style.fontWeight = btn.dataset.weekId === week.weekId ? "700" : "400";
+      btn.style.background = btn.dataset.weekId === week.weekId ? "#111" : "#f3f4f6";
+      btn.style.color = btn.dataset.weekId === week.weekId ? "#fff" : "#111";
+    });
+  }
+
+  weeklyRecords.forEach((week, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.weekId = week.weekId;
+    btn.textContent = week.label;
+    btn.style.padding = "8px 12px";
+    btn.style.borderRadius = "8px";
+    btn.style.border = "1px solid #ccc";
+    btn.style.cursor = "pointer";
+    btn.addEventListener("click", () => renderWeek(week));
+    pickerEl.appendChild(btn);
+
+    if (idx === 0) renderWeek(week);
+  });
+</script>

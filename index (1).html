@@ -3,326 +3,709 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>7개월 피크 구간 분석기 (6분 · 30분)</title>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <title>210일 피크 구간(6분·30분) 분석기</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --border: #334155;
-    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: #f5f6f8;
+      color: #111827;
+      line-height: 1.45;
     }
-    .wrap { max-width: 860px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 0 0 6px; }
-    p.sub { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+    .box {
+      max-width: 980px;
+      margin: 0 auto 14px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
       border-radius: 12px;
       padding: 16px;
-      margin-bottom: 14px;
     }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    input[type="text"] {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-    button {
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #26354d;
-      color: var(--text);
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.9rem;
-    }
-    button.primary { background: #0284c7; border-color: #0284c7; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status {
-      margin-top: 10px;
+    h1 { font-size: 1.2rem; margin: 0 0 6px; }
+    h2 { font-size: 1rem; margin: 0 0 10px; }
+    .muted { color: #6b7280; font-size: 0.88rem; margin: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    input, select, button {
       font-size: 0.88rem;
-      padding: 10px 12px;
+      padding: 8px 11px;
       border-radius: 8px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      white-space: pre-wrap;
-      word-break: break-word;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #111827;
     }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-    .metric-title { font-size: 0.85rem; color: var(--muted); }
-    .metric-val { font-size: 1.35rem; font-weight: 700; color: var(--accent); margin: 4px 0; }
-    .metric-sub { font-size: 0.85rem; color: var(--text); }
-    pre.raw {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+    input[type="text"] { flex: 1; min-width: 220px; }
+    button { background: #f3f4f6; cursor: pointer; }
+    button.primary { background: #111827; color: #fff; border-color: #111827; font-weight: 600; }
+    button.active { background: #111827; color: #fff; border-color: #111827; font-weight: 700; }
+    button.has-rec:not(.active) { background: #e0e7ff; border-color: #818cf8; }
+    .weeks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 10px;
+      padding: 4px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
       padding: 12px;
+      background: #fafafa;
+    }
+    .big { font-size: 1.3rem; font-weight: 700; margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 7px 6px; text-align: left; }
+    th { color: #6b7280; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 8px;
       font-size: 0.78rem;
-      max-height: 240px;
-      overflow: auto;
-      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 8px 0 0;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>7개월(210일) 피크 구간 분석기</h1>
-    <p class="sub">Google Fit REST API로 최근 210일 거리/이동 데이터를 조회해 최고 6분 · 30분 구간을 계산합니다.</p>
-
-    <div class="card">
-      <label for="clientIdInput">OAuth 클라이언트 ID (<code>...apps.googleusercontent.com</code>)</label>
-      <input id="clientIdInput" type="text" placeholder="여기에 클라이언트 ID를 붙여넣으세요" />
-      <div class="row">
-        <button id="saveBtn">ID 저장</button>
-        <button id="loginBtn" class="primary">구글 로그인 &amp; 210일 조회</button>
-        <button id="demoBtn">샘플 210일 데이터로 계산 테스트</button>
-      </div>
-      <div id="statusBox" class="status">대기 중: 클라이언트 ID를 입력하고 로그인하거나, 샘플 데이터로 계산을 먼저 테스트해 보세요.</div>
+  <div class="box">
+    <h1>210일 피크 구간(6분·30분) 분석기</h1>
+    <p class="muted">Google Fit 210일(30일 분할) 1분 버킷에서 연속 6분·30분 피크를 자동 계산하고, 날짜별 베스트 찾기와 6분 기록 수정을 지원합니다.</p>
+    <div class="row">
+      <input id="clientId" type="text" value="724189109908-d40kro4qtsl1n2ifnjorqpuuic583u7r.apps.googleusercontent.com" placeholder="Google OAuth Client ID" />
+      <button id="saveClient" type="button">ID 저장</button>
+      <button id="fetchFit" class="primary" type="button">Google Fit 210일 조회 및 피크 계산</button>
+      <button id="resetAll" type="button">6분 수동 기록 초기화</button>
     </div>
-
-    <div class="grid2">
-      <div class="card">
-        <div class="metric-title">최고 6분 피크 (360초 윈도우)</div>
-        <div id="peak6Val" class="metric-val">-</div>
-        <div id="peak6Sub" class="metric-sub">데이터 조회 후 표시됩니다.</div>
-      </div>
-      <div class="card">
-        <div class="metric-title">최고 30분 피크 (1,800초 윈도우)</div>
-        <div id="peak30Val" class="metric-val">-</div>
-        <div id="peak30Sub" class="metric-sub">데이터 조회 후 표시됩니다.</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <label>응답 요약 / 디버그 로그</label>
-      <pre id="debugLog" class="raw">로그가 여기에 표시됩니다.</pre>
+    <div class="row">
+      <span id="statusText" class="muted">상태: 대기 중</span>
+      <span id="countText" class="muted">· 메모리 분데이터: 0개 · 자동 주: 0개 · 6분 수동: 0개</span>
     </div>
   </div>
 
+  <div class="box">
+    <h2>1. 210일 전체 주 선택</h2>
+    <div class="row" style="margin-top:0;">
+      <label for="monthSelect">월 필터:</label>
+      <select id="monthSelect"><option value="ALL">전체 월</option></select>
+    </div>
+    <div id="weekList" class="weeks"></div>
+    <div class="grid">
+      <div class="card">
+        <div class="muted">선택 주 최고 6분 피크 (360초 · 연속 6분)</div>
+        <div id="p6Val" class="big">-</div>
+        <div id="p6Sub" class="muted">기록 없음</div>
+      </div>
+      <div class="card">
+        <div class="muted">선택 주 최고 30분 피크 (1,800초 · 연속 30분)</div>
+        <div id="p30Val" class="big">-</div>
+        <div id="p30Sub" class="muted">기록 없음</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>2. 날짜별 베스트 찾기 & 6분 기록 입력/수정 (1개만 유지)</h2>
+    <p id="selWeekTitle" class="muted">선택된 주: -</p>
+    <div class="grid">
+      <div>
+        <div class="muted">6분 피크 날짜</div>
+        <div class="row" style="margin-top:4px;">
+          <input id="d6" type="date" style="flex:1;" />
+          <button id="find6Btn" type="button">그날 6분 찾기</button>
+        </div>
+      </div>
+      <div>
+        <div class="muted">6분 피크 거리 (km)</div>
+        <input id="km6" type="number" step="0.01" min="0" placeholder="예: 1.62" style="width:100%; margin-top:4px;" />
+      </div>
+      <div>
+        <div class="muted">6분 페이스 (선택, 비우면 자동 계산)</div>
+        <input id="pace6" type="text" placeholder="예: 3'42&quot;/km" style="width:100%; margin-top:4px;" />
+      </div>
+      <div>
+        <div class="muted">30분 피크 조회 날짜 (1분 버킷 기준)</div>
+        <div class="row" style="margin-top:4px;">
+          <input id="d30" type="date" style="flex:1;" />
+          <button id="find30Btn" type="button">그날 30분 찾기</button>
+        </div>
+      </div>
+    </div>
+    <div id="dayBestResult" class="muted" style="margin-top:10px;">날짜를 고르고 [그날 6분 찾기] 또는 [그날 30분 찾기]를 누르면 해당 날짜의 1분 버킷 최고 구간을 찾습니다.</div>
+    <div class="row">
+      <button id="findBothBtn" type="button">선택 날짜 둘 다 찾기</button>
+      <button id="saveRec" class="primary" type="button">6분 기록 저장</button>
+      <button id="delRec" type="button">6분 수동 기록 삭제</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>3. 월중 최고(Best of Month)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>월</th>
+          <th>월중 최고 6분</th>
+          <th>6분 날짜</th>
+          <th>월중 최고 30분</th>
+          <th>30분 날짜</th>
+        </tr>
+      </thead>
+      <tbody id="monthBody"></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>4. 실행 로그</h2>
+    <pre id="logBox">준비됨</pre>
+  </div>
+
   <script>
-    const STORAGE_KEY = "peak_fitness_client_id_v1";
-    const DAYS_210_MS = 210 * 24 * 60 * 60 * 1000;
-    const SCOPES = [
-      "https://www.googleapis.com/auth/fitness.activity.read",
-      "https://www.googleapis.com/auth/fitness.location.read"
-    ].join(" ");
+    const DAY_MS = 86400000;
+    const DAYS_SPAN = 210;
+    const CLIENT_KEY = "ne_fit_client_id";
+    const REC_KEY = "ne_fit_week_records_6m_v1";
+    const AUTO_KEY = "ne_fit_auto_peaks_v1";
 
-    let accessToken = null;
-    let tokenClient = null;
+    let weeks = [];
+    let manual6m = {};
+    let autoRecords = {};
+    let minuteSeries = [];
+    let selectedId = null;
 
-    const clientIdInput = document.getElementById("clientIdInput");
-    const saveBtn = document.getElementById("saveBtn");
-    const loginBtn = document.getElementById("loginBtn");
-    const demoBtn = document.getElementById("demoBtn");
-    const statusBox = document.getElementById("statusBox");
-    const debugLog = document.getElementById("debugLog");
+    const $ = (id) => document.getElementById(id);
 
-    clientIdInput.value = localStorage.getItem(STORAGE_KEY) || "";
-
-    function setStatus(msg) {
-      statusBox.textContent = msg;
+    function logMsg(title, info) {
+      const now = new Date().toLocaleTimeString("ko-KR");
+      const body = typeof info === "string" ? info : JSON.stringify(info, null, 2);
+      if ($("logBox")) $("logBox").textContent = `[${now}] ${title}\n${body}`;
     }
 
-    function appendLog(objOrText) {
-      const text = typeof objOrText === "string" ? objOrText : JSON.stringify(objOrText, null, 2);
-      debugLog.textContent = text;
-    }
-
-    saveBtn.addEventListener("click", () => {
-      const val = clientIdInput.value.trim();
-      localStorage.setItem(STORAGE_KEY, val);
-      setStatus(val ? "클라이언트 ID를 저장했습니다." : "클라이언트 ID를 비웠습니다.");
+    window.addEventListener("error", (e) => {
+      logMsg("전역 오류", `${e.message || e.type} (${e.lineno || 0}줄)`);
     });
 
-    function ensureTokenClient(clientId) {
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        throw new Error("Google 로그인 스크립트가 아직 로드되지 않았습니다. 네트워크나 광고차단기를 확인해 주세요.");
-      }
-      tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: SCOPES,
-        callback: async (resp) => {
-          if (resp.error) {
-            setStatus(`로그인 오류: ${resp.error} (${resp.error_description || ""})`);
-            appendLog(resp);
-            return;
-          }
-          accessToken = resp.access_token;
-          setStatus("로그인 성공! 최근 210일 데이터를 조회하는 중...");
-          await fetchLast210DaysFitness();
-        }
-      });
-    }
-
-    loginBtn.addEventListener("click", () => {
-      const clientId = clientIdInput.value.trim();
-      if (!clientId) {
-        setStatus("먼저 OAuth 클라이언트 ID를 입력해 주세요.");
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, clientId);
-      try {
-        ensureTokenClient(clientId);
-        tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
-      } catch (err) {
-        setStatus(`오류: ${err.message}`);
-      }
+    window.addEventListener("unhandledrejection", (e) => {
+      logMsg("비동기 오류", e.reason ? (e.reason.message || String(e.reason)) : "오류");
     });
 
-    async function fetchLast210DaysFitness() {
-      const endMs = Date.now();
-      const startMs = endMs - DAYS_210_MS;
-      const startNs = String(startMs) + "000000";
-      const endNs = String(endMs) + "000000";
-
-      const url = "https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate";
-      const body = {
-        aggregateBy: [
-          {
-            dataTypeName: "com.google.distance.delta",
-            dataSourceId: "derived:com.google.distance.delta:com.google.android.gms:merge_distance_delta"
-          }
-        ],
-        bucketByTime: { durationMillis: 60000 }, // 1분(60초) 버킷
-        startTimeMillis: startMs,
-        endTimeMillis: endMs
-      };
-
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(body)
-        });
-
-        const data = await res.json();
-        appendLog({ status: res.status, startMs, endMs, sampleBuckets: (data.bucket || []).slice(0, 5), totalBuckets: (data.bucket || []).length });
-
-        if (!res.ok) {
-          setStatus(`API 응답 오류 (${res.status}): ${data.error?.message || "권한 또는 엔드포인트를 확인해 주세요."}`);
-          return;
-        }
-
-        const points = [];
-        for (const b of (data.bucket || [])) {
-          const t0 = Number(b.startTimeMillis);
-          const t1 = Number(b.endTimeMillis);
-          const sec = Math.max(1, (t1 - t0) / 1000);
-          let meters = 0;
-          for (const ds of (b.dataset || [])) {
-            for (const pt of (ds.point || [])) {
-              for (const val of (pt.value || [])) {
-                if (typeof val.fpVal === "number") meters += val.fpVal;
-              }
-            }
-          }
-          points.push({ startMs: t0, durationSec: sec, meters });
-        }
-
-        if (!points.length) {
-          setStatus("200 OK 응답을 받았지만 해당 기간에 거리 데이터가 비어 있습니다.");
-          return;
-        }
-
-        renderPeaks(points);
-        setStatus(`최근 210일 조회 완료! 총 ${points.length}개 구간 분석됨.`);
-      } catch (err) {
-        setStatus(`요청 실패: ${err.message}`);
-        appendLog(String(err));
-      }
+    function ymd(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
     }
 
-    function findBestWindow(points, targetSec) {
-      // points는 시간순 배열 [{ startMs, durationSec, meters }]
-      let best = null;
-      for (let i = 0; i < points.length; i++) {
-        let accSec = 0;
-        let accMeters = 0;
-        const winStart = points[i].startMs;
-        let winEnd = winStart;
-
-        for (let j = i; j < points.length; j++) {
-          accSec += points[j].durationSec;
-          accMeters += points[j].meters;
-          winEnd = points[j].startMs + points[j].durationSec * 1000;
-          if (accSec >= targetSec) break;
-        }
-
-        if (accSec >= targetSec * 0.8 && accMeters > 0) {
-          const speedMps = accMeters / accSec;
-          const paceSecPerKm = accMeters > 0 ? (accSec / (accMeters / 1000)) : Infinity;
-          if (!best || accMeters > best.meters) {
-            best = { meters: accMeters, durationSec: accSec, speedMps, paceSecPerKm, winStart, winEnd };
-          }
-        }
-      }
-      return best;
+    function hm(ms) {
+      const dt = new Date(ms);
+      return `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
     }
 
-    function formatPace(secPerKm) {
-      if (!isFinite(secPerKm) || secPerKm <= 0) return "-";
-      const m = Math.floor(secPerKm / 60);
-      const s = Math.round(secPerKm % 60);
+    function md(dt) {
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${m}/${d}`;
+    }
+
+    function autoPace(km, mins) {
+      const n = Number(km);
+      if (!n || n <= 0) return "-";
+      const totalSec = (mins * 60) / n;
+      let m = Math.floor(totalSec / 60);
+      let s = Math.round(totalSec % 60);
+      if (s === 60) { m += 1; s = 0; }
       return `${m}'${String(s).padStart(2, "0")}"/km`;
     }
 
-    function formatDate(ms) {
-      const d = new Date(ms);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function renderPeaks(points) {
-      const p6 = findBestWindow(points, 360);
-      const p30 = findBestWindow(points, 1800);
-
-      if (p6) {
-        document.getElementById("peak6Val").textContent = `${(p6.meters / 1000).toFixed(2)} km`;
-        document.getElementById("peak6Sub").textContent = `페이스 ${formatPace(p6.paceSecPerKm)} · ${formatDate(p6.winStart)}`;
-      }
-      if (p30) {
-        document.getElementById("peak30Val").textContent = `${(p30.meters / 1000).toFixed(2)} km`;
-        document.getElementById("peak30Sub").textContent = `페이스 ${formatPace(p30.paceSecPerKm)} · ${formatDate(p30.winStart)}`;
-      }
-    }
-
-    demoBtn.addEventListener("click", () => {
-      const now = Date.now();
-      const sample = [];
-      for (let i = 0; i < 60; i++) {
-        const isSprint = i >= 20 && i < 26; // 6분 스퍼트 구간
-        sample.push({
-          startMs: now - (60 - i) * 60000,
-          durationSec: 60,
-          meters: isSprint ? 280 : 140
+    function makeWeeks() {
+      const now = new Date();
+      const endBound = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+      const startBound = new Date(endBound.getTime() - (DAYS_SPAN - 1) * DAY_MS);
+      const list = [];
+      let curEnd = new Date(endBound);
+      let idx = 1;
+      while (curEnd >= startBound && idx <= 35) {
+        const curStart = new Date(Math.max(startBound.getTime(), curEnd.getTime() - 6 * DAY_MS));
+        const id = `W${String(idx).padStart(2, "0")}_${ymd(curStart)}_${ymd(curEnd)}`;
+        const month = `${curEnd.getFullYear()}-${String(curEnd.getMonth() + 1).padStart(2, "0")}`;
+        list.push({
+          id,
+          label: `W${idx} (${md(curStart)}~${md(curEnd)})`,
+          month,
+          startMs: new Date(curStart.getFullYear(), curStart.getMonth(), curStart.getDate(), 0, 0, 0, 0).getTime(),
+          endMs: new Date(curEnd.getFullYear(), curEnd.getMonth(), curEnd.getDate(), 23, 59, 59, 999).getTime(),
+          startYmd: ymd(curStart),
+          endYmd: ymd(curEnd)
         });
+        curEnd = new Date(curStart.getTime() - DAY_MS);
+        idx += 1;
       }
-      renderPeaks(sample);
-      appendLog({ mode: "demo", note: "샘플 60분 시계열 기준 테스트 결과" });
-      setStatus("샘플 데이터로 6분 · 30분 피크 계산을 완료했습니다.");
+      return list;
+    }
+
+    function getEffectiveRecord(id) {
+      const a = autoRecords[id] || {};
+      const m6 = manual6m[id] || {};
+      const b6 = {
+        km: Number(m6.km) > 0 ? Number(m6.km) : (Number(a.best6m?.km) || 0),
+        date: m6.date || a.best6m?.date || "",
+        pace: m6.pace || a.best6m?.pace || "",
+        source: Number(m6.km) > 0 ? "수동" : (Number(a.best6m?.km) > 0 ? "자동" : "")
+      };
+      const b30 = {
+        km: Number(a.best30m?.km) || 0,
+        date: a.best30m?.date || "",
+        pace: a.best30m?.pace || "",
+        source: Number(a.best30m?.km) > 0 ? "자동" : ""
+      };
+      return { best6m: b6, best30m: b30 };
+    }
+
+    function hasAnyRecord(id) {
+      const r = getEffectiveRecord(id);
+      return Number(r.best6m?.km) > 0 || Number(r.best30m?.km) > 0;
+    }
+
+    function renderMonths() {
+      const cur = $("monthSelect").value;
+      const months = [...new Set(weeks.map((w) => w.month))];
+      $("monthSelect").innerHTML =
+        `<option value="ALL">전체 월 (${weeks.length}주)</option>` +
+        months.map((m) => `<option value="${m}">${m}</option>`).join("");
+      if ([...$("monthSelect").options].some((o) => o.value === cur)) {
+        $("monthSelect").value = cur;
+      }
+    }
+
+    function filteredWeeks() {
+      const m = $("monthSelect").value;
+      return m === "ALL" ? weeks : weeks.filter((w) => w.month === m);
+    }
+
+    function renderWeeks() {
+      const list = filteredWeeks();
+      if (!list.some((w) => w.id === selectedId)) {
+        selectedId = list[0] ? list[0].id : null;
+      }
+      const box = $("weekList");
+      box.innerHTML = "";
+      list.forEach((w) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = w.label;
+        const cls = [];
+        if (w.id === selectedId) cls.push("active");
+        if (hasAnyRecord(w.id)) cls.push("has-rec");
+        btn.className = cls.join(" ");
+        btn.addEventListener("click", () => {
+          selectedId = w.id;
+          renderWeeks();
+          renderDetail();
+          fillForm();
+        });
+        box.appendChild(btn);
+      });
+
+      const autoCnt = Object.keys(autoRecords).filter((k) => Number(autoRecords[k]?.best6m?.km) > 0 || Number(autoRecords[k]?.best30m?.km) > 0).length;
+      const manCnt = Object.keys(manual6m).filter((k) => Number(manual6m[k]?.km) > 0).length;
+      $("countText").textContent = `· 메모리 분데이터: ${minuteSeries.length}개 · 자동 주: ${autoCnt}개 · 6분 수동: ${manCnt}개`;
+    }
+
+    function renderDetail() {
+      const w = weeks.find((x) => x.id === selectedId);
+      if (!w) {
+        $("p6Val").textContent = "-";
+        $("p6Sub").textContent = "선택된 주 없음";
+        $("p30Val").textContent = "-";
+        $("p30Sub").textContent = "선택된 주 없음";
+        return;
+      }
+      const r = getEffectiveRecord(w.id);
+      const b6 = r.best6m;
+      const b30 = r.best30m;
+
+      if (b6.km > 0) {
+        $("p6Val").textContent = `${b6.km.toFixed(2)} km`;
+        $("p6Sub").textContent = `페이스 ${b6.pace || autoPace(b6.km, 6)} · 날짜 ${b6.date || "미입력"} · ${b6.source} · ${w.label}`;
+      } else {
+        $("p6Val").textContent = "-";
+        $("p6Sub").textContent = `6분 기록 없음 · ${w.label}`;
+      }
+
+      if (b30.km > 0) {
+        $("p30Val").textContent = `${b30.km.toFixed(2)} km`;
+        $("p30Sub").textContent = `페이스 ${b30.pace || autoPace(b30.km, 30)} · 날짜 ${b30.date || "미입력"} · ${b30.source} · ${w.label}`;
+      } else {
+        $("p30Val").textContent = "-";
+        $("p30Sub").textContent = `30분 기록 없음 · ${w.label}`;
+      }
+    }
+
+    function fillForm() {
+      const w = weeks.find((x) => x.id === selectedId);
+      if (!w) {
+        $("selWeekTitle").textContent = "선택된 주: -";
+        return;
+      }
+      $("selWeekTitle").textContent = `선택된 주: ${w.label} (${w.startYmd} ~ ${w.endYmd})`;
+      const r = getEffectiveRecord(w.id);
+      $("d6").value = r.best6m.date || w.endYmd;
+      $("km6").value = r.best6m.km > 0 ? r.best6m.km : "";
+      $("pace6").value = r.best6m.pace || "";
+      $("d30").value = r.best30m.date || w.endYmd;
+    }
+
+    function renderMonthsTable() {
+      const map = new Map();
+      for (const w of weeks) {
+        if (!map.has(w.month)) {
+          map.set(w.month, { month: w.month, b6: null, b30: null });
+        }
+        const entry = map.get(w.month);
+        const r = getEffectiveRecord(w.id);
+
+        if (r.best6m.km > 0 && (!entry.b6 || r.best6m.km > entry.b6.km)) {
+          entry.b6 = { km: r.best6m.km, pace: r.best6m.pace || autoPace(r.best6m.km, 6), date: r.best6m.date || "-" };
+        }
+        if (r.best30m.km > 0 && (!entry.b30 || r.best30m.km > entry.b30.km)) {
+          entry.b30 = { km: r.best30m.km, pace: r.best30m.pace || autoPace(r.best30m.km, 30), date: r.best30m.date || "-" };
+        }
+      }
+
+      $("monthBody").innerHTML = [...map.values()].map((row) => `
+        <tr>
+          <td><strong>${row.month}</strong></td>
+          <td>${row.b6 ? `${row.b6.km.toFixed(2)} km (${row.b6.pace})` : "-"}</td>
+          <td>${row.b6 ? row.b6.date : "-"}</td>
+          <td>${row.b30 ? `${row.b30.km.toFixed(2)} km (${row.b30.pace})` : "-"}</td>
+          <td>${row.b30 ? row.b30.date : "-"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderMonths();
+      renderWeeks();
+      renderDetail();
+      fillForm();
+      renderMonthsTable();
+    }
+
+    function extractBucketMeters(bucket) {
+      let meters = 0;
+      const datasets = Array.isArray(bucket?.dataset) ? bucket.dataset : [];
+      for (const ds of datasets) {
+        const points = Array.isArray(ds?.point) ? ds.point : [];
+        for (const pt of points) {
+          const vals = Array.isArray(pt?.value) ? pt.value : [];
+          for (const v of vals) {
+            if (typeof v?.fpVal === "number" && Number.isFinite(v.fpVal)) meters += v.fpVal;
+            else if (typeof v?.intVal === "number" && Number.isFinite(v.intVal)) meters += v.intVal;
+          }
+        }
+      }
+      return meters;
+    }
+
+    function bestSlidingInSlice(slice, winCount, minsLabel) {
+      if (!Array.isArray(slice) || slice.length < winCount) return null;
+      let sum = 0;
+      for (let i = 0; i < winCount; i++) sum += slice[i].meters;
+      let maxMeters = sum;
+      let startIdx = 0;
+      let endIdx = winCount - 1;
+
+      for (let i = winCount; i < slice.length; i++) {
+        sum += slice[i].meters - slice[i - winCount].meters;
+        if (sum > maxMeters) {
+          maxMeters = sum;
+          startIdx = i - winCount + 1;
+          endIdx = i;
+        }
+      }
+      if (maxMeters <= 0) return null;
+      const km = Number((maxMeters / 1000).toFixed(2));
+      const startMs = slice[startIdx].startMs;
+      const endMs = slice[endIdx].endMs || slice[endIdx].startMs;
+      return {
+        km,
+        meters: Math.round(maxMeters),
+        pace: autoPace(km, minsLabel),
+        date: ymd(new Date(endMs)),
+        timeRange: `${hm(startMs)}~${hm(endMs)}`
+      };
+    }
+
+    function findBestForDate(targetYmd, winCount, minsLabel) {
+      if (!targetYmd) return null;
+      const dayMinutes = minuteSeries.filter((m) => ymd(new Date(m.startMs)) === targetYmd);
+      if (!dayMinutes.length) return null;
+      return bestSlidingInSlice(dayMinutes, winCount, minsLabel);
+    }
+
+    function computePeaksFromMinutes(minutes) {
+      const w6 = {};
+      const w30 = {};
+      for (const w of weeks) {
+        const wMins = minutes.filter((m) => m.startMs >= w.startMs && m.startMs <= w.endMs);
+        const b6 = bestSlidingInSlice(wMins, 6, 6);
+        const b30 = bestSlidingInSlice(wMins, 30, 30);
+        if (b6) w6[w.id] = b6;
+        if (b30) w30[w.id] = b30;
+      }
+
+      const merged = {};
+      for (const w of weeks) {
+        if (w6[w.id] || w30[w.id]) {
+          merged[w.id] = {
+            best6m: w6[w.id] || { km: 0, pace: "", date: "" },
+            best30m: w30[w.id] || { km: 0, pace: "", date: "" }
+          };
+        }
+      }
+      return merged;
+    }
+
+    function loadGis() {
+      return new Promise((resolve, reject) => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          resolve();
+          return;
+        }
+        const prev = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+        if (prev) {
+          prev.addEventListener("load", () => resolve());
+          prev.addEventListener("error", () => reject(new Error("GIS 로드 실패")));
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client";
+        s.async = true;
+        s.defer = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("GIS 스크립트 로드 실패"));
+        document.head.appendChild(s);
+      });
+    }
+
+    function getToken(clientId) {
+      return new Promise((resolve, reject) => {
+        const tc = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: "https://www.googleapis.com/auth/fitness.activity.read",
+          callback: (resp) => {
+            if (resp && resp.error) reject(new Error(resp.error));
+            else if (resp && resp.access_token) resolve(resp.access_token);
+            else reject(new Error("토큰 발급 실패 또는 팝업 닫힘"));
+          }
+        });
+        tc.requestAccessToken({ prompt: "" });
+      });
+    }
+
+    async function fetchFit210(token) {
+      const endMs = Date.now();
+      const startMs = endMs - DAYS_SPAN * DAY_MS;
+      const chunkMs = 30 * DAY_MS;
+      let cursor = startMs;
+      let idx = 1;
+      const totalChunks = Math.ceil((endMs - startMs) / chunkMs);
+      const allBuckets = [];
+      const chunksInfo = [];
+
+      while (cursor < endMs) {
+        const next = Math.min(cursor + chunkMs, endMs);
+        logMsg("30일 분할 조회 진행 중", `${idx}/${totalChunks} 구간 요청 중...`);
+        const res = await fetch("https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            aggregateBy: [{ dataTypeName: "com.google.distance.delta" }],
+            bucketByTime: { durationMillis: 60000 },
+            startTimeMillis: cursor,
+            endTimeMillis: next
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        const bList = Array.isArray(data.bucket) ? data.bucket : [];
+        allBuckets.push(...bList);
+        chunksInfo.push({
+          part: `${idx}/${totalChunks}`,
+          range: `${ymd(new Date(cursor))} ~ ${ymd(new Date(next))}`,
+          buckets: bList.length
+        });
+        cursor = next;
+        idx += 1;
+      }
+
+      const minutes = allBuckets
+        .map((b) => {
+          const start = Number(b.startTimeMillis) || 0;
+          const end = Number(b.endTimeMillis) || start;
+          return { startMs: start, endMs: end, meters: extractBucketMeters(b) };
+        })
+        .filter((x) => x.startMs > 0)
+        .sort((a, b) => a.startMs - b.startMs);
+
+      return { minutes, chunksInfo, rawBucketCount: allBuckets.length };
+    }
+
+    function applyFind6() {
+      const target = $("d6").value;
+      if (!minuteSeries.length) {
+        $("dayBestResult").textContent = "먼저 [Google Fit 210일 조회 및 피크 계산]을 눌러 메모리에 1분 데이터를 불러와 주세요.";
+        return;
+      }
+      const res = findBestForDate(target, 6, 6);
+      if (!res) {
+        $("dayBestResult").textContent = `${target} 날짜의 6분 피크 거리 기록이 없습니다.`;
+        return;
+      }
+      $("km6").value = res.km.toFixed(2);
+      $("pace6").value = res.pace;
+      $("dayBestResult").textContent = `[${target} 6분 베스트] ${res.km.toFixed(2)} km (${res.pace}) · 구간 ${res.timeRange}`;
+      logMsg("날짜별 6분 베스트 찾음", { date: target, result: res });
+    }
+
+    function applyFind30() {
+      const target = $("d30").value;
+      if (!minuteSeries.length) {
+        $("dayBestResult").textContent = "먼저 [Google Fit 210일 조회 및 피크 계산]을 눌러 메모리에 1분 데이터를 불러와 주세요.";
+        return;
+      }
+      const res = findBestForDate(target, 30, 30);
+      if (!res) {
+        $("dayBestResult").textContent = `${target} 날짜의 30분 피크 거리 기록이 없습니다.`;
+        return;
+      }
+      $("dayBestResult").textContent = `[${target} 30분 베스트] ${res.km.toFixed(2)} km (${res.pace}) · 구간 ${res.timeRange}`;
+      logMsg("날짜별 30분 베스트 찾음", { date: target, result: res });
+    }
+
+    function bindEvents() {
+      $("find6Btn").addEventListener("click", applyFind6);
+      $("find30Btn").addEventListener("click", applyFind30);
+      $("findBothBtn").addEventListener("click", () => {
+        applyFind6();
+        applyFind30();
+      });
+
+      $("saveClient").addEventListener("click", () => {
+        const v = $("clientId").value.trim();
+        localStorage.setItem(CLIENT_KEY, v);
+        logMsg("Client ID 저장됨", { clientId: v || "(비움)" });
+      });
+
+      $("saveRec").addEventListener("click", () => {
+        if (!selectedId) return;
+        const w = weeks.find((x) => x.id === selectedId);
+        const km6 = parseFloat($("km6").value);
+        const d6 = $("d6").value || "";
+        const p6 = $("pace6").value.trim() || (km6 > 0 ? autoPace(km6, 6) : "");
+
+        manual6m[w.id] = {
+          km: km6 > 0 ? km6 : 0,
+          pace: p6,
+          date: d6
+        };
+        localStorage.setItem(REC_KEY, JSON.stringify(manual6m));
+        renderAll();
+        logMsg("6분 수동 기록 저장됨", { week: w.label, record: manual6m[w.id] });
+      });
+
+      $("delRec").addEventListener("click", () => {
+        if (!selectedId) return;
+        delete manual6m[selectedId];
+        localStorage.setItem(REC_KEY, JSON.stringify(manual6m));
+        renderAll();
+        logMsg("6분 수동 기록 삭제됨", { id: selectedId });
+      });
+
+      $("resetAll").addEventListener("click", () => {
+        manual6m = {};
+        localStorage.setItem(REC_KEY, JSON.stringify(manual6m));
+        renderAll();
+        logMsg("6분 수동 기록 전체 초기화", {});
+      });
+
+      $("fetchFit").addEventListener("click", async () => {
+        logMsg("버튼 클릭 감지", "Google Fit 210일 조회 및 피크 계산 시작");
+        const cid = $("clientId").value.trim();
+        if (!cid) {
+          $("statusText").textContent = "상태: Client ID 필요";
+          logMsg("오류", "OAuth Client ID를 먼저 입력하세요.");
+          return;
+        }
+        localStorage.setItem(CLIENT_KEY, cid);
+        try {
+          $("statusText").textContent = "상태: GIS 불러오는 중...";
+          await loadGis();
+          $("statusText").textContent = "상태: Google 인증 중...";
+          const token = await getToken(cid);
+          $("statusText").textContent = "상태: 210일(30일 분할) 조회 중...";
+          const { minutes, chunksInfo, rawBucketCount } = await fetchFit210(token);
+          minuteSeries = minutes;
+          $("statusText").textContent = "상태: 6분·30분 피크 계산 중...";
+          autoRecords = computePeaksFromMinutes(minuteSeries);
+          try {
+            localStorage.setItem(AUTO_KEY, JSON.stringify(autoRecords));
+          } catch (_) {}
+          renderAll();
+          const activeWeeks = Object.keys(autoRecords).length;
+          $("statusText").textContent = `상태: 완료 (${rawBucketCount}버킷 · 기록 있는 주 ${activeWeeks}개)`;
+          logMsg("210일 피크 자동 계산 완료", {
+            rawBucketCount,
+            minuteCount: minuteSeries.length,
+            activeWeeks,
+            chunks: chunksInfo
+          });
+        } catch (err) {
+          $("statusText").textContent = "상태: 조회 오류";
+          logMsg("조회 실패", err.message || String(err));
+        }
+      });
+
+      $("monthSelect").addEventListener("change", () => {
+        renderWeeks();
+        renderDetail();
+        fillForm();
+      });
+    }
+
+    // 이벤트 리스너를 최우선으로 연결해 초기화 오류와 무관하게 클릭이 먹히도록 보장
+    bindEvents();
+
+    try {
+      const savedCid = localStorage.getItem(CLIENT_KEY);
+      if (savedCid) $("clientId").value = savedCid;
+      manual6m = JSON.parse(localStorage.getItem(REC_KEY) || "{}");
+      autoRecords = JSON.parse(localStorage.getItem(AUTO_KEY) || "{}");
+    } catch (_) {
+      manual6m = {};
+      autoRecords = {};
+    }
+
+    weeks = makeWeeks();
+    selectedId = weeks[0] ? weeks[0].id : null;
+    renderAll();
+    logMsg("초기화 완료", {
+      totalWeeks: weeks.length,
+      autoWeeksLoaded: Object.keys(autoRecords).length,
+      manual6mLoaded: Object.keys(manual6m).length
     });
   </script>
 </body>

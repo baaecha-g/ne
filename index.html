@@ -1,329 +1,101 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>7개월 피크 구간 분석기 (6분 · 30분)</title>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    .wrap { max-width: 860px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 0 0 6px; }
-    p.sub { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    input[type="text"] {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-    button {
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #26354d;
-      color: var(--text);
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.9rem;
-    }
-    button.primary { background: #0284c7; border-color: #0284c7; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status {
-      margin-top: 10px;
-      font-size: 0.88rem;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-    .metric-title { font-size: 0.85rem; color: var(--muted); }
-    .metric-val { font-size: 1.35rem; font-weight: 700; color: var(--accent); margin: 4px 0; }
-    .metric-sub { font-size: 0.85rem; color: var(--text); }
-    pre.raw {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 0.78rem;
-      max-height: 240px;
-      overflow: auto;
-      color: #cbd5e1;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <h1>7개월(210일) 피크 구간 분석기</h1>
-    <p class="sub">Google Fit REST API로 최근 210일 거리/이동 데이터를 조회해 최고 6분 · 30분 구간을 계산합니다.</p>
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-    <div class="card">
-      <label for="clientIdInput">OAuth 클라이언트 ID (<code>...apps.googleusercontent.com</code>)</label>
-      <input id="clientIdInput" type="text" placeholder="여기에 클라이언트 ID를 붙여넣으세요" />
-      <div class="row">
-        <button id="saveBtn">ID 저장</button>
-        <button id="loginBtn" class="primary">구글 로그인 &amp; 210일 조회</button>
-        <button id="demoBtn">샘플 210일 데이터로 계산 테스트</button>
-      </div>
-      <div id="statusBox" class="status">대기 중: 클라이언트 ID를 입력하고 로그인하거나, 샘플 데이터로 계산을 먼저 테스트해 보세요.</div>
-    </div>
+/**
+ * [startMs, endMs] 구간을 chunkDays 단위로 분할합니다.
+ */
+function buildTimeChunks(startMs, endMs, chunkDays = 30) {
+  const chunkMs = chunkDays * MS_PER_DAY;
+  const chunks = [];
+  let cursor = startMs;
 
-    <div class="grid2">
-      <div class="card">
-        <div class="metric-title">최고 6분 피크 (360초 윈도우)</div>
-        <div id="peak6Val" class="metric-val">-</div>
-        <div id="peak6Sub" class="metric-sub">데이터 조회 후 표시됩니다.</div>
-      </div>
-      <div class="card">
-        <div class="metric-title">최고 30분 피크 (1,800초 윈도우)</div>
-        <div id="peak30Val" class="metric-val">-</div>
-        <div id="peak30Sub" class="metric-sub">데이터 조회 후 표시됩니다.</div>
-      </div>
-    </div>
+  while (cursor < endMs) {
+    const next = Math.min(cursor + chunkMs, endMs);
+    chunks.push({ startTimeMillis: cursor, endTimeMillis: next });
+    cursor = next;
+  }
+  return chunks;
+}
 
-    <div class="card">
-      <label>응답 요약 / 디버그 로그</label>
-      <pre id="debugLog" class="raw">로그가 여기에 표시됩니다.</pre>
-    </div>
-  </div>
+/**
+ * 210일(기본값) 구간을 여러 번 나누어 Google Fit aggregate를 호출하고 결과를 합칩니다.
+ * @param {string} accessToken - OAuth 2.0 액세스 토큰
+ * @param {object} options
+ *   - days: 조회 일수 (기본 210)
+ *   - chunkDays: 분할 단위 일수 (기본 30)
+ *   - bucketDurationMillis: 버킷 크기 (기본 60000ms = 1분, 일별이면 86400000ms)
+ *   - aggregateBy: Google Fit aggregateBy 배열 (예: [{ dataTypeName: 'com.google.distance.delta' }])
+ */
+async function fetchAggregatedFitRange(accessToken, options = {}) {
+  const {
+    days = 210,
+    chunkDays = 30,
+    bucketDurationMillis = 60 * 1000,
+    aggregateBy = [{ dataTypeName: 'com.google.distance.delta' }],
+  } = options;
 
-  <script>
-    const STORAGE_KEY = "peak_fitness_client_id_v1";
-    const DAYS_210_MS = 210 * 24 * 60 * 60 * 1000;
-    const SCOPES = [
-      "https://www.googleapis.com/auth/fitness.activity.read",
-      "https://www.googleapis.com/auth/fitness.location.read"
-    ].join(" ");
+  const endTimeMillis = Date.now();
+  const startTimeMillis = endTimeMillis - days * MS_PER_DAY;
+  const chunks = buildTimeChunks(startTimeMillis, endTimeMillis, chunkDays);
 
-    let accessToken = null;
-    let tokenClient = null;
+  const mergedBuckets = [];
+  const chunkSummaries = [];
 
-    const clientIdInput = document.getElementById("clientIdInput");
-    const saveBtn = document.getElementById("saveBtn");
-    const loginBtn = document.getElementById("loginBtn");
-    const demoBtn = document.getElementById("demoBtn");
-    const statusBox = document.getElementById("statusBox");
-    const debugLog = document.getElementById("debugLog");
+  for (let i = 0; i < chunks.length; i++) {
+    const { startTimeMillis: chunkStart, endTimeMillis: chunkEnd } = chunks[i];
 
-    clientIdInput.value = localStorage.getItem(STORAGE_KEY) || "";
+    const res = await fetch(
+      'https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          aggregateBy,
+          bucketByTime: { durationMillis: bucketDurationMillis },
+          startTimeMillis: chunkStart,
+          endTimeMillis: chunkEnd,
+        }),
+      }
+    );
 
-    function setStatus(msg) {
-      statusBox.textContent = msg;
+    const data = await res.json();
+    if (!res.ok) {
+      const errMsg = data?.error?.message || `HTTP ${res.status}`;
+      throw new Error(`구간 ${i + 1}/${chunks.length} 조회 실패: ${errMsg}`);
     }
 
-    function appendLog(objOrText) {
-      const text = typeof objOrText === "string" ? objOrText : JSON.stringify(objOrText, null, 2);
-      debugLog.textContent = text;
-    }
-
-    saveBtn.addEventListener("click", () => {
-      const val = clientIdInput.value.trim();
-      localStorage.setItem(STORAGE_KEY, val);
-      setStatus(val ? "클라이언트 ID를 저장했습니다." : "클라이언트 ID를 비웠습니다.");
+    const buckets = Array.isArray(data.bucket) ? data.bucket : [];
+    mergedBuckets.push(...buckets);
+    chunkSummaries.push({
+      chunk: `${i + 1}/${chunks.length}`,
+      startDate: new Date(chunkStart).toISOString().slice(0, 10),
+      endDate: new Date(chunkEnd).toISOString().slice(0, 10),
+      bucketCount: buckets.length,
     });
+  }
 
-    function ensureTokenClient(clientId) {
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        throw new Error("Google 로그인 스크립트가 아직 로드되지 않았습니다. 네트워크나 광고차단기를 확인해 주세요.");
-      }
-      tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: SCOPES,
-        callback: async (resp) => {
-          if (resp.error) {
-            setStatus(`로그인 오류: ${resp.error} (${resp.error_description || ""})`);
-            appendLog(resp);
-            return;
-          }
-          accessToken = resp.access_token;
-          setStatus("로그인 성공! 최근 210일 데이터를 조회하는 중...");
-          await fetchLast210DaysFitness();
-        }
-      });
+  // 경계 중복 방지 및 시간순 정렬
+  const uniqueByStart = new Map();
+  for (const b of mergedBuckets) {
+    const key = `${b.startTimeMillis}_${b.endTimeMillis}`;
+    if (!uniqueByStart.has(key)) {
+      uniqueByStart.set(key, b);
     }
+  }
 
-    loginBtn.addEventListener("click", () => {
-      const clientId = clientIdInput.value.trim();
-      if (!clientId) {
-        setStatus("먼저 OAuth 클라이언트 ID를 입력해 주세요.");
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, clientId);
-      try {
-        ensureTokenClient(clientId);
-        tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
-      } catch (err) {
-        setStatus(`오류: ${err.message}`);
-      }
-    });
+  const sortedBuckets = Array.from(uniqueByStart.values()).sort(
+    (a, b) => Number(a.startTimeMillis) - Number(b.startTimeMillis)
+  );
 
-    async function fetchLast210DaysFitness() {
-      const endMs = Date.now();
-      const startMs = endMs - DAYS_210_MS;
-      const startNs = String(startMs) + "000000";
-      const endNs = String(endMs) + "000000";
-
-      const url = "https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate";
-      const body = {
-        aggregateBy: [
-          {
-            dataTypeName: "com.google.distance.delta",
-            dataSourceId: "derived:com.google.distance.delta:com.google.android.gms:merge_distance_delta"
-          }
-        ],
-        bucketByTime: { durationMillis: 60000 }, // 1분(60초) 버킷
-        startTimeMillis: startMs,
-        endTimeMillis: endMs
-      };
-
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(body)
-        });
-
-        const data = await res.json();
-        appendLog({ status: res.status, startMs, endMs, sampleBuckets: (data.bucket || []).slice(0, 5), totalBuckets: (data.bucket || []).length });
-
-        if (!res.ok) {
-          setStatus(`API 응답 오류 (${res.status}): ${data.error?.message || "권한 또는 엔드포인트를 확인해 주세요."}`);
-          return;
-        }
-
-        const points = [];
-        for (const b of (data.bucket || [])) {
-          const t0 = Number(b.startTimeMillis);
-          const t1 = Number(b.endTimeMillis);
-          const sec = Math.max(1, (t1 - t0) / 1000);
-          let meters = 0;
-          for (const ds of (b.dataset || [])) {
-            for (const pt of (ds.point || [])) {
-              for (const val of (pt.value || [])) {
-                if (typeof val.fpVal === "number") meters += val.fpVal;
-              }
-            }
-          }
-          points.push({ startMs: t0, durationSec: sec, meters });
-        }
-
-        if (!points.length) {
-          setStatus("200 OK 응답을 받았지만 해당 기간에 거리 데이터가 비어 있습니다.");
-          return;
-        }
-
-        renderPeaks(points);
-        setStatus(`최근 210일 조회 완료! 총 ${points.length}개 구간 분석됨.`);
-      } catch (err) {
-        setStatus(`요청 실패: ${err.message}`);
-        appendLog(String(err));
-      }
-    }
-
-    function findBestWindow(points, targetSec) {
-      // points는 시간순 배열 [{ startMs, durationSec, meters }]
-      let best = null;
-      for (let i = 0; i < points.length; i++) {
-        let accSec = 0;
-        let accMeters = 0;
-        const winStart = points[i].startMs;
-        let winEnd = winStart;
-
-        for (let j = i; j < points.length; j++) {
-          accSec += points[j].durationSec;
-          accMeters += points[j].meters;
-          winEnd = points[j].startMs + points[j].durationSec * 1000;
-          if (accSec >= targetSec) break;
-        }
-
-        if (accSec >= targetSec * 0.8 && accMeters > 0) {
-          const speedMps = accMeters / accSec;
-          const paceSecPerKm = accMeters > 0 ? (accSec / (accMeters / 1000)) : Infinity;
-          if (!best || accMeters > best.meters) {
-            best = { meters: accMeters, durationSec: accSec, speedMps, paceSecPerKm, winStart, winEnd };
-          }
-        }
-      }
-      return best;
-    }
-
-    function formatPace(secPerKm) {
-      if (!isFinite(secPerKm) || secPerKm <= 0) return "-";
-      const m = Math.floor(secPerKm / 60);
-      const s = Math.round(secPerKm % 60);
-      return `${m}'${String(s).padStart(2, "0")}"/km`;
-    }
-
-    function formatDate(ms) {
-      const d = new Date(ms);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function renderPeaks(points) {
-      const p6 = findBestWindow(points, 360);
-      const p30 = findBestWindow(points, 1800);
-
-      if (p6) {
-        document.getElementById("peak6Val").textContent = `${(p6.meters / 1000).toFixed(2)} km`;
-        document.getElementById("peak6Sub").textContent = `페이스 ${formatPace(p6.paceSecPerKm)} · ${formatDate(p6.winStart)}`;
-      }
-      if (p30) {
-        document.getElementById("peak30Val").textContent = `${(p30.meters / 1000).toFixed(2)} km`;
-        document.getElementById("peak30Sub").textContent = `페이스 ${formatPace(p30.paceSecPerKm)} · ${formatDate(p30.winStart)}`;
-      }
-    }
-
-    demoBtn.addEventListener("click", () => {
-      const now = Date.now();
-      const sample = [];
-      for (let i = 0; i < 60; i++) {
-        const isSprint = i >= 20 && i < 26; // 6분 스퍼트 구간
-        sample.push({
-          startMs: now - (60 - i) * 60000,
-          durationSec: 60,
-          meters: isSprint ? 280 : 140
-        });
-      }
-      renderPeaks(sample);
-      appendLog({ mode: "demo", note: "샘플 60분 시계열 기준 테스트 결과" });
-      setStatus("샘플 데이터로 6분 · 30분 피크 계산을 완료했습니다.");
-    });
-  </script>
-</body>
-</html>
+  return {
+    mode: 'live_chunked',
+    days,
+    chunkDays,
+    totalChunks: chunks.length,
+    totalBuckets: sortedBuckets.length,
+    buckets: sortedBuckets,
+    chunks: chunkSummaries,
+  };
+}

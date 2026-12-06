@@ -89,7 +89,7 @@
     </div>
     <div class="row">
       <span id="statusText" class="muted">상태: 대기 중</span>
-      <span id="countText" class="muted">· 버킷: 0개 · 자동 주: 0개 · 6분 수동: 0개</span>
+      <span id="countText" class="muted">· 메모리 분데이터: 0개 · 자동 주: 0개 · 6분 수동: 0개</span>
     </div>
   </div>
 
@@ -176,7 +176,6 @@
     const CLIENT_KEY = "ne_fit_client_id";
     const REC_KEY = "ne_fit_week_records_6m_v1";
     const AUTO_KEY = "ne_fit_auto_peaks_v1";
-    const BUCKETS_KEY = "ne_fit_raw_minutes_v1";
 
     let weeks = [];
     let manual6m = {};
@@ -319,7 +318,7 @@
 
       const autoCnt = Object.keys(autoRecords).filter((k) => Number(autoRecords[k]?.best6m?.km) > 0 || Number(autoRecords[k]?.best30m?.km) > 0).length;
       const manCnt = Object.keys(manual6m).filter((k) => Number(manual6m[k]?.km) > 0).length;
-      $("countText").textContent = `· 버킷: ${minuteSeries.length}개 · 자동 주: ${autoCnt}개 · 6분 수동: ${manCnt}개`;
+      $("countText").textContent = `· 메모리 분데이터: ${minuteSeries.length}개 · 자동 주: ${autoCnt}개 · 6분 수동: ${manCnt}개`;
     }
 
     function renderDetail() {
@@ -568,7 +567,7 @@
     function applyFind6() {
       const target = $("d6").value;
       if (!minuteSeries.length) {
-        $("dayBestResult").textContent = "먼저 [Google Fit 210일 조회 및 피크 계산]으로 1분 버킷을 불러와 주세요.";
+        $("dayBestResult").textContent = "먼저 [Google Fit 210일 조회 및 피크 계산]을 눌러 메모리에 1분 데이터를 불러와 주세요.";
         return;
       }
       const res = findBestForDate(target, 6, 6);
@@ -585,7 +584,7 @@
     function applyFind30() {
       const target = $("d30").value;
       if (!minuteSeries.length) {
-        $("dayBestResult").textContent = "먼저 [Google Fit 210일 조회 및 피크 계산]으로 1분 버킷을 불러와 주세요.";
+        $("dayBestResult").textContent = "먼저 [Google Fit 210일 조회 및 피크 계산]을 눌러 메모리에 1분 데이터를 불러와 주세요.";
         return;
       }
       const res = findBestForDate(target, 30, 30);
@@ -597,17 +596,117 @@
       logMsg("날짜별 30분 베스트 찾음", { date: target, result: res });
     }
 
-    $("find6Btn").addEventListener("click", applyFind6);
-    $("find30Btn").addEventListener("click", applyFind30);
-    $("findBothBtn").addEventListener("click", () => {
-      applyFind6();
-      applyFind30();
-    });
+    function bindEvents() {
+      $("find6Btn").addEventListener("click", applyFind6);
+      $("find30Btn").addEventListener("click", applyFind30);
+      $("findBothBtn").addEventListener("click", () => {
+        applyFind6();
+        applyFind30();
+      });
 
-    $("saveClient").addEventListener("click", () => {
-      const v = $("clientId").value.trim();
-      localStorage.setItem(CLIENT_KEY, v);
-      logMsg("Client ID 저장됨", { clientId: v || "(비움)" });
-    });
+      $("saveClient").addEventListener("click", () => {
+        const v = $("clientId").value.trim();
+        localStorage.setItem(CLIENT_KEY, v);
+        logMsg("Client ID 저장됨", { clientId: v || "(비움)" });
+      });
 
-    $("saveRec").addEventListener("
+      $("saveRec").addEventListener("click", () => {
+        if (!selectedId) return;
+        const w = weeks.find((x) => x.id === selectedId);
+        const km6 = parseFloat($("km6").value);
+        const d6 = $("d6").value || "";
+        const p6 = $("pace6").value.trim() || (km6 > 0 ? autoPace(km6, 6) : "");
+
+        manual6m[w.id] = {
+          km: km6 > 0 ? km6 : 0,
+          pace: p6,
+          date: d6
+        };
+        localStorage.setItem(REC_KEY, JSON.stringify(manual6m));
+        renderAll();
+        logMsg("6분 수동 기록 저장됨", { week: w.label, record: manual6m[w.id] });
+      });
+
+      $("delRec").addEventListener("click", () => {
+        if (!selectedId) return;
+        delete manual6m[selectedId];
+        localStorage.setItem(REC_KEY, JSON.stringify(manual6m));
+        renderAll();
+        logMsg("6분 수동 기록 삭제됨", { id: selectedId });
+      });
+
+      $("resetAll").addEventListener("click", () => {
+        manual6m = {};
+        localStorage.setItem(REC_KEY, JSON.stringify(manual6m));
+        renderAll();
+        logMsg("6분 수동 기록 전체 초기화", {});
+      });
+
+      $("fetchFit").addEventListener("click", async () => {
+        logMsg("버튼 클릭 감지", "Google Fit 210일 조회 및 피크 계산 시작");
+        const cid = $("clientId").value.trim();
+        if (!cid) {
+          $("statusText").textContent = "상태: Client ID 필요";
+          logMsg("오류", "OAuth Client ID를 먼저 입력하세요.");
+          return;
+        }
+        localStorage.setItem(CLIENT_KEY, cid);
+        try {
+          $("statusText").textContent = "상태: GIS 불러오는 중...";
+          await loadGis();
+          $("statusText").textContent = "상태: Google 인증 중...";
+          const token = await getToken(cid);
+          $("statusText").textContent = "상태: 210일(30일 분할) 조회 중...";
+          const { minutes, chunksInfo, rawBucketCount } = await fetchFit210(token);
+          minuteSeries = minutes;
+          $("statusText").textContent = "상태: 6분·30분 피크 계산 중...";
+          autoRecords = computePeaksFromMinutes(minuteSeries);
+          try {
+            localStorage.setItem(AUTO_KEY, JSON.stringify(autoRecords));
+          } catch (_) {}
+          renderAll();
+          const activeWeeks = Object.keys(autoRecords).length;
+          $("statusText").textContent = `상태: 완료 (${rawBucketCount}버킷 · 기록 있는 주 ${activeWeeks}개)`;
+          logMsg("210일 피크 자동 계산 완료", {
+            rawBucketCount,
+            minuteCount: minuteSeries.length,
+            activeWeeks,
+            chunks: chunksInfo
+          });
+        } catch (err) {
+          $("statusText").textContent = "상태: 조회 오류";
+          logMsg("조회 실패", err.message || String(err));
+        }
+      });
+
+      $("monthSelect").addEventListener("change", () => {
+        renderWeeks();
+        renderDetail();
+        fillForm();
+      });
+    }
+
+    // 이벤트 리스너를 최우선으로 연결해 초기화 오류와 무관하게 클릭이 먹히도록 보장
+    bindEvents();
+
+    try {
+      const savedCid = localStorage.getItem(CLIENT_KEY);
+      if (savedCid) $("clientId").value = savedCid;
+      manual6m = JSON.parse(localStorage.getItem(REC_KEY) || "{}");
+      autoRecords = JSON.parse(localStorage.getItem(AUTO_KEY) || "{}");
+    } catch (_) {
+      manual6m = {};
+      autoRecords = {};
+    }
+
+    weeks = makeWeeks();
+    selectedId = weeks[0] ? weeks[0].id : null;
+    renderAll();
+    logMsg("초기화 완료", {
+      totalWeeks: weeks.length,
+      autoWeeksLoaded: Object.keys(autoRecords).length,
+      manual6mLoaded: Object.keys(manual6m).length
+    });
+  </script>
+</body>
+</html>

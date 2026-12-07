@@ -1,15 +1,18 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Google Fit · 거리 분석기 2.3</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Google Fit · 거리 분석기 2.7</title><style>
 :root{color-scheme:light dark;--bg:#f3f5f8;--panel:#fff;--text:#182332;--muted:#687585;--line:#e1e6ed;--accent:#157c65;--soft:#e7f5ef;--bar:#37a78b;--input:#fff} @media(prefers-color-scheme:dark){:root{--bg:#10151b;--panel:#1b222b;--text:#edf1f6;--muted:#a3afbd;--line:#35414d;--accent:#7bd9b8;--soft:#243d37;--bar:#55bca0;--input:#202a35}} *{box-sizing:border-box}body{margin:0;padding:18px;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1000px;margin:auto}section{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:14px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 6px}.muted,small{color:var(--muted)}p{margin:6px 0}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}.tile{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px}.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.tile small{display:block}input,button,select{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:8px 10px}button{cursor:pointer}button.primary,button.active{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:700}button.has:not(.active){background:var(--soft);border-color:var(--accent)}button:disabled{opacity:.5;cursor:wait}#clientId{flex:1;min-width:160px}#weeks{max-height:155px;overflow:auto}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{text-align:left;border-bottom:1px solid var(--line);padding:8px 6px}th{color:var(--muted);font-weight:500}td button{padding:4px 8px}#chart{width:100%;height:230px;display:block;touch-action:pan-y}#chartInfo{min-height:22px;color:var(--accent);font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;background:var(--bg);padding:10px;border-radius:8px;font-size:12px}details summary{cursor:pointer;color:var(--muted)}@media(max-width:480px){body{padding:9px}section{padding:12px}h1{font-size:20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tile b{font-size:19px}}
 .tile.samsung{border-color:#6597d1}.tile.samsung small:first-child,.samsungLine{color:#6597d1;font-weight:600}.samsungFile{font-size:13px}.samsungFile input{max-width:100%;font-size:12px}.samsungLine{display:block;margin-top:5px;border-top:1px solid var(--line);padding-top:5px}@media(prefers-color-scheme:dark){.tile.samsung small:first-child,.samsungLine{color:#91bfff}}
 </style></head><body><main>
-<section><h1>Google Fit 거리 분석기 <small>2.4 · 삼성 SPM 비교</small></h1><p class="muted">최근 210일 · 원본 거리 그대로 · 1분 집계 · 한국 시간</p><div class="row"><input id="clientId" aria-label="OAuth Client ID" value="724189109908-d40kro4qtsl1n2ifnjorqpuuic583u7r.apps.googleusercontent.com"><button id="saveClient">ID 저장</button><button class="primary" id="fetchFit">Google Fit 210일 조회</button></div><p id="status" role="status">상태: 저장 데이터 확인 중</p><p id="counts" class="muted"></p><div class="row"><label><input id="allowGap" type="checkbox" checked> 누락 분 연결 허용</label></div><p class="muted">구글핏 거리 원본 유지 · 이상속도 필터 없음. 누락 분 연결을 허용하면 실제 시간 범위가 표시된 구간 길이보다 길 수 있습니다.</p><details><summary>기록 저장 및 관리</summary><div class="row"><button id="exportData">1분 데이터 JSON 내보내기</button><label>JSON 가져오기 <input type="file" id="importData" accept=".json,application/json"></label><button id="clearCache">저장 데이터 삭제</button></div><p class="muted">이 브라우저에만 기록을 저장합니다. 로그인 토큰은 저장하지 않습니다.</p></details></section>
-<section><h2>오늘의 선택 · 일별 기록</h2><div class="row"><button id="prevDay">◀</button><input type="date" id="day"><button id="nextDay">▶</button><button id="latestDay">최근 기록</button><span id="dayHint" class="muted"></span></div><div class="row"><label class="samsungFile">삼성헬스 HTML 불러오기 <input id="samsungImport" type="file" accept=".html,.htm,text/html"></label><button id="samsungClear" type="button">삼성 기록 연결 해제</button></div><p id="samsungStatus" class="muted" role="status">삼성 웹버전 2.1 HTML을 선택하면 날짜별로 비교합니다. 파일은 이 브라우저에서만 읽습니다.</p><div class="grid" id="daySummary"></div><h3>최고 이동거리 · 선택 날짜 전체 검색</h3><p class="muted">삼성 비교: 일반 20% 차감, 정밀 케이던스 구간 원본 유지 · 이상속도 필터 없음 · SPM은 삼성 최고 구간 기준 (10분 집계는 추정, 미기록은 —)</p><div class="grid" id="dayPeaks"></div><div class="row"><h3>시간대별 이동거리</h3><select id="chartInterval" aria-label="그래프 간격"><option value="10">10분</option><option value="1">1분</option><option value="30">30분</option><option value="60">60분</option></select></div><canvas id="chart" aria-label="시간대별 이동거리 그래프"></canvas><div id="chartInfo">그래프를 누르면 해당 시간대의 거리가 표시됩니다.</div></section>
-<section><h2>주별 최고 기록</h2><div class="row"><label>월 <select id="monthSelect"><option value="ALL">전체</option></select></label><span class="muted">최근 210일을 7일씩 분할</span></div><div id="weeks" class="row"></div><p id="weekTitle" class="muted"></p><div class="grid" id="weekPeaks"></div><details><summary>기존 6분 수동 기록 입력·수정</summary><div class="row"><input id="manualDate" type="date"><input id="manualKm" type="number" min="0" step="0.001" placeholder="거리 km" style="width:120px"><input id="manualPace" placeholder="페이스 (선택)" style="width:135px"><button id="useDay">선택 날짜 6분 가져오기</button><button id="saveManual" class="primary">6분 저장</button><button id="deleteManual">선택 주 삭제</button><button id="resetManual">전체 초기화</button></div><p class="muted">수동 값은 주별 6분 표시만 대체하며 자동 순위·그래프에는 반영하지 않습니다.</p></details></section>
-<section><h2>전체 기간 최고 기록 TOP 10</h2><div class="row" id="rankTabs"></div><p class="muted">하루당 최고 구간 1개 · 자동 기록만 · 실제 기록을 누르면 날짜 화면으로 이동</p><div class="scroll"><table><thead><tr><th>순위</th><th>날짜</th><th>시간</th><th>거리</th><th>평균속도</th><th>페이스</th></tr></thead><tbody id="rankBody"></tbody></table></div></section>
+<section><h1>Google Fit 거리 분석기 <small>2.7 · 270일 통합 조회</small></h1><p class="muted">최근 270일 표시 · 구글핏 210일 조회 + 이전 60일 삼성 · 한국 시간</p><div class="row"><input id="clientId" aria-label="OAuth Client ID" value="724189109908-d40kro4qtsl1n2ifnjorqpuuic583u7r.apps.googleusercontent.com"><button id="saveClient">ID 저장</button><button class="primary" id="fetchFit">Google Fit 210일 조회</button></div><p id="status" role="status">상태: 저장 데이터 확인 중</p><p id="counts" class="muted"></p><div class="row"><label><input id="allowGap" type="checkbox" checked> 누락 분 연결 허용</label></div><p class="muted">구글핏 거리 원본 유지 · 이상속도 필터 없음. 누락 분 연결을 허용하면 실제 시간 범위가 표시된 구간 길이보다 길 수 있습니다.</p><details><summary>기록 저장 및 관리</summary><div class="row"><button id="exportData">1분 데이터 JSON 내보내기</button><label>JSON 가져오기 <input type="file" id="importData" accept=".json,application/json"></label><button id="clearCache">저장 데이터 삭제</button></div><p class="muted">이 브라우저에만 기록을 저장합니다. 로그인 토큰은 저장하지 않습니다.</p></details></section>
+<section><h2>오늘의 선택 · 일별 기록</h2><div class="row"><button id="prevDay">◀</button><input type="date" id="day"><button id="nextDay">▶</button><button id="latestDay">최근 기록</button><span id="dayHint" class="muted"></span></div><div class="row"><label class="samsungFile">삼성헬스 HTML 불러오기 <input id="samsungImport" type="file" accept=".html,.htm,text/html"></label><button id="samsungClear" type="button">삼성 기록 연결 해제</button></div><p id="samsungStatus" class="muted" role="status">삼성 웹버전 2.1 HTML을 선택하면 날짜별로 비교합니다. 파일은 이 브라우저에서만 읽습니다.</p><p id="excludedDayNote" hidden style="color:var(--muted);font-weight:600">자동차 운전 기록 · 일별 기록은 유지, 최고 기록 순위에서 제외</p><div class="grid" id="daySummary"></div><h3>최고 이동거리 · 선택 날짜 전체 검색</h3><p class="muted">삼성 비교: 일반 20% 차감, 정밀 케이던스 구간 원본 유지 · 이상속도 필터 없음 · SPM은 삼성 최고 구간 기준 (10분 집계는 추정, 미기록은 —) · 이전 60일 그래프는 10분 이상 집계</p><div class="grid" id="dayPeaks"></div><div class="row"><h3>시간대별 이동거리</h3><select id="chartInterval" aria-label="그래프 간격"><option value="10">10분</option><option value="1">1분</option><option value="30">30분</option><option value="60">60분</option></select></div><canvas id="chart" aria-label="시간대별 이동거리 그래프"></canvas><div id="chartInfo">그래프를 누르면 해당 시간대의 거리가 표시됩니다.</div></section>
+<section><h2>주별 최고 기록</h2><div class="row"><label>월 <select id="monthSelect"><option value="ALL">전체</option></select></label><span class="muted">최근 270일을 7일씩 분할 · 이전 60일 삼성 기록</span></div><div id="weeks" class="row"></div><p id="weekTitle" class="muted"></p><div class="grid" id="weekPeaks"></div><details><summary>기존 6분 수동 기록 입력·수정</summary><div class="row"><input id="manualDate" type="date"><input id="manualKm" type="number" min="0" step="0.001" placeholder="거리 km" style="width:120px"><input id="manualPace" placeholder="페이스 (선택)" style="width:135px"><button id="useDay">선택 날짜 6분 가져오기</button><button id="saveManual" class="primary">6분 저장</button><button id="deleteManual">선택 주 삭제</button><button id="resetManual">전체 초기화</button></div><p class="muted">수동 값은 주별 6분 표시만 대체하며 자동 순위·그래프에는 반영하지 않습니다.</p></details></section>
+<section><h2>전체 기간 최고 기록 TOP 10</h2><div class="row" id="rankTabs"></div><p class="muted">하루당 최고 구간 1개 · 자동 기록만 · 이전 60일은 삼성(20% 차감, 정밀 원본) · 날짜 클릭 시 상세 · 운전일 2026-07-17, 2026-08-31 최고 기록 제외 (주별·월별 포함)</p><div class="scroll"><table><thead><tr><th>순위</th><th>날짜</th><th>시간 / SPM</th><th>거리</th><th>평균속도</th><th>페이스</th></tr></thead><tbody id="rankBody"></tbody></table></div></section>
 <section><h2>월중 최고 기록</h2><div class="scroll"><table><thead id="monthHead"></thead><tbody id="monthBody"></tbody></table></div></section><section><details><summary>실행 로그</summary><pre id="log">준비됨</pre></details></section>
 </main><script>
 'use strict';
-const $ = id => document.getElementById(id), M = 60000, D = 86400000, K = 9 * 3600000, SPAN = 210, WINS = [5, 6, 10, 15, 20, 30, 60];
+const $ = id => document.getElementById(id), M = 60000, D = 86400000, K = 9 * 3600000, SPAN = 210, DISPLAY_SPAN = 270, WINS = [5, 6, 10, 15, 20, 30, 60, 90];
+// Driving days are excluded from record rankings only; original data stays intact.
+const EXCLUDED_RECORD_DATES = new Set(['2026-07-17', '2026-08-31']);
+const isRecordExcluded = date => EXCLUDED_RECORD_DATES.has(date);
 const CLIENT_KEY = 'ne_fit_client_id', REC_KEY = 'ne_fit_week_records_6m_v1', PREF_KEY = 'ne_fit_distance_v2_pref';
 let rows = [], days = new Map(), weeks = [], manual = {}, selectedWeek = '', rankWin = 6, filter = { allowGap: true }, snapshot = null, chartBins = [];
 const fmt = n => Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -32,7 +35,9 @@ const storageSet = (key, val) => { try {
     localStorage.setItem(key, JSON.stringify(val));
 }
 catch { } };
-function makeWeeks() { const end = dayStart(ymd(Date.now())); return Array.from({ length: 30 }, (_, i) => { let b = end - i * 7 * D, a = b - 6 * D; return { id: `W${String(i + 1).padStart(2, '0')}_${ymd(a)}_${ymd(b)}`, a: ymd(a), b: ymd(b), month: ymd(b).slice(0, 7) }; }); }
+function displayStart(){return dayStart(ymd(Date.now()))-(DISPLAY_SPAN-1)*D;}
+function isSamsungOnly(d){return dayStart(d)>=displayStart()&&dayStart(d)<rangeNow().start;}
+function makeWeeks() { const end = dayStart(ymd(Date.now())); return Array.from({ length: Math.ceil(DISPLAY_SPAN/7) }, (_, i) => { let b = end - i * 7 * D, a = Math.max(displayStart(),b - 6 * D); return { id: `W${String(i + 1).padStart(2, '0')}_${ymd(a)}_${ymd(b)}`, a: ymd(a), b: ymd(b), month: ymd(b).slice(0, 7) }; }); }
 function normalize(input) { const map = new Map(); for (const r of input) {
     let t = Number(r.startMs ?? r[0]), e = Number(r.endMs ?? r[1]), m = Number(r.meters ?? r[2]);
     if (Number.isFinite(t) && e - t === M && t % M === 0 && Number.isFinite(m) && m >= 0)
@@ -75,14 +80,16 @@ function recompute() { const bounds = rangeNow(); days = new Map(); for (const r
     for (const n of WINS)
         v.peaks[n] = bestSlidingInSlice(v.rows, n, Infinity, filter.allowGap); weeks = makeWeeks(); if (!weeks.some(w => w.id === selectedWeek))
     selectedWeek = weeks[0].id; renderAll(); }
-function topForDates(test, n) { return [...days.entries()].filter(([d, v]) => test(d) && v.peaks[n]).map(([d, v]) => v.peaks[n]).sort((a, b) => b.meters - a.meters || a.startMs - b.startMs); }
-function peakTile(n, b, manualFlag = false) { const tile = document.createElement('div'); tile.className = 'tile'; const a = document.createElement('small'); a.textContent = n + '분 최고' + (manualFlag ? ' · 수동' : ''); const big = document.createElement('b'); big.textContent = b ? fmt(b.meters) + ' m' : '—'; const sub = document.createElement('small'); sub.textContent = b ? `${speed(b.meters, n).toFixed(2)} km/h · ${b.customPace || pace(b.meters, n)}` : '기록 없음'; const t = document.createElement('small'); t.textContent = b ? `${b.date} ${b.startMs !== undefined ? timeRange(b.startMs, b.endMs) : ''}${b.startMs !== undefined && b.endMs - b.startMs > n * M ? ' · 누락 연결' : ''}` : ''; tile.append(a, big, sub, t); return tile; }
+function samsungPeak(date,n){const b=samsungCalc?.best(date,n);if(!b)return null;return {meters:b.dist,date,startMs:dayStart(date)+b.start*M,endMs:dayStart(date)+(b.start+n)*M,n,source:'삼성',spm:samsungSPM(b,samsungCalc.dayData(date))};}
+function displayPeak(date,n){return isSamsungOnly(date)?samsungPeak(date,n):days.get(date)?.peaks[n];}
+function topForDates(test, n) { const list=[...days.entries()].filter(([d,v])=>!isRecordExcluded(d)&&test(d)&&v.peaks[n]).map(([d,v])=>v.peaks[n]);if(samsungData)for(const d of Object.keys(samsungData)){if(!isRecordExcluded(d)&&isSamsungOnly(d)&&test(d)){const b=samsungPeak(d,n);if(b)list.push(b);}}return list.sort((a,b)=>b.meters-a.meters||a.startMs-b.startMs); }
+function peakTile(n, b, manualFlag = false) { const tile = document.createElement('div'); tile.className = 'tile'; const a = document.createElement('small'); a.textContent = n + '분 최고' + (manualFlag ? ' · 수동' : b?.source ? ' · '+b.source : ''); const big = document.createElement('b'); big.textContent = b ? fmt(b.meters) + ' m' : '—'; const sub = document.createElement('small'); sub.textContent = b ? `${speed(b.meters, n).toFixed(2)} km/h · ${b.customPace || pace(b.meters, n)}` : '기록 없음'; const t = document.createElement('small'); t.textContent = b ? (b.source ? `${b.date} · ${b.spm}` : `${b.date} ${b.startMs !== undefined ? timeRange(b.startMs, b.endMs) : ''}${b.startMs !== undefined && b.endMs - b.startMs > n * M ? ' · 누락 연결' : ''}`) : ''; tile.append(a, big, sub, t); return tile; }
 let samsungData=null, samsungCalc=null;
 const SAMSUNG_CACHE_KEY='samsung-v21-local';
 // Samsung v2.1 calculation engine: imported data only, KST, ordinary 20% deduction.
 function samsungEngine(D) {
 const factor=()=>0.8;
-let cache=new Map();function dayData(d){if(cache.has(d))return cache.get(d);const q=D[d];if(!q)return null;const k=factor(),precise=new Map(),invalid=new Set();
+let cache=new Map(), peakCache=new Map();function dayData(d){if(cache.has(d))return cache.get(d);const q=D[d];if(!q)return null;const k=factor(),precise=new Map(),invalid=new Set();
 for(const e of q.e)if(e.type==='정밀 케이던스 운동')for(const r of e.p){const [m,meters,cad,sec]=r;if(!Number.isFinite(meters)||meters<0){invalid.add(m);continue}const old=precise.get(m);if(!old||(old[3]??0)<(sec??0))precise.set(m,r)}
 const grouped=new Map();for(const [m,p] of precise){const b=Math.floor(m/10)*10;if(!grouped.has(b))grouped.set(b,[]);grouped.get(b).push(p)}
 const bins=new Map(),seen=new Set();let estimates=0,normal=0,ordinary=0;
@@ -93,7 +100,7 @@ function point(d,e,r){const dd=dayData(d),m=r[0],direct=e.type==='정밀 케이�
 function candidates(d,n){const q=D[d];if(!q)return[];const dd=dayData(d),out=[];function scan(rows,unit,type){if(n%unit)return;const map=new Map(rows.map(r=>[r[0],r]));for(const [m] of map){if(m+n>1440)continue;let dist=0,raw=0,cads=[],bad=false;for(let off=0;off<n;off+=unit){const r=map.get(m+off);if(!r){bad=true;break}dist+=r[1];raw+=r[3];if(r[2]!=null&&r[2]>0)cads.push(r[2])}if(bad||dist<=0)continue;const spm=cads.length?cads.reduce((a,b)=>a+b,0)/cads.length:null;out.push({d,n,start:m,raw,dist,spm,type});}}
 if(d!=='2026-04-28')for(const e of q.e){scan(e.p.map(r=>point(d,e,r)).filter(Boolean),1,e.type)}
 if(n%10===0){scan(Array.from({length:144},(_,i)=>{const b=dd.bins.get(i*10);return [i*10,b?.dist??0,b?b.r[1]/10:null,b?.raw??0]}),10,'10분 혼합 집계');}return out;}
-function best(d,n){const a=candidates(d,n);return a.reduce((m,r)=>!m||r.dist>m.dist?r:m,null)}
+function best(d,n){const key=d+':'+n;if(peakCache.has(key))return peakCache.get(key);const a=candidates(d,n),b=a.reduce((m,r)=>!m||r.dist>m.dist?r:m,null);peakCache.set(key,b);return b;}
 
 return {dayData,best};
 }
@@ -111,7 +118,7 @@ function attachSamsung(data, saved=true){
     samsungData=data; samsungCalc=samsungEngine(data);
     const ds=Object.keys(data).sort();
     $('samsungStatus').textContent=`삼성헬스 ${ds.length}일 연결 · ${ds[0]} ~ ${ds.at(-1)} · 일반 20% 차감${saved?' · 브라우저 저장':' · 이번 실행만 연결'}`;
-    renderDay();
+    renderAll();
 }
 function samsungSPM(b, day){
     if(!b)return 'SPM —';
@@ -125,9 +132,16 @@ function samsungSPM(b, day){
 function addSummary(box,label,value,sub='',sam=false){const t=document.createElement('div');t.className='tile'+(sam?' samsung':'');const l=document.createElement('small');l.textContent=label;const b=document.createElement('b');b.textContent=value;t.append(l,b);if(sub){const x=document.createElement('small');x.textContent=sub;t.append(x);}box.append(t);}
 function renderDay(){
     const date=$('day').value,v=days.get(date),box=$('daySummary'),p=$('dayPeaks');
+    $('excludedDayNote').hidden=!isRecordExcluded(date);
     box.replaceChildren();p.replaceChildren();
     const sd=samsungCalc?.dayData(date),s6=sd?samsungCalc.best(date,6):null;
     const absent=samsungCalc?'해당 날짜 기록 없음':'삼성 HTML을 불러오세요';
+    if(isSamsungOnly(date)){
+        addSummary(box,'삼성헬스 · 일일 총 거리',sd?`${(sd.total/1000).toFixed(3)} km`:'—',sd?'일반 20% 차감 · 정밀 원본':absent,true);
+        addSummary(box,'삼성헬스 · 최고 6분',s6?`${fmt(s6.dist)} m`:'—',s6?`${speed(s6.dist,6).toFixed(2)} km/h · ${samsungSPM(s6,sd)}`:sd?'계산 가능 구간 없음':absent,true);
+        for(const n of WINS)p.append(peakTile(n,samsungPeak(date,n)));
+        $('dayHint').textContent='구글핏 조회 범위 이전 · 삼성 기록만 표시';drawChart();return;
+    }
     addSummary(box,'Google Fit · 일일 총 거리',v?`${(v.total/1000).toFixed(3)} km`:'—','원본 · 차감 없음');
     addSummary(box,'삼성헬스 · 일일 총 거리',sd?`${(sd.total/1000).toFixed(3)} km`:'—',sd?`일반 20% 차감 · 정밀 ${(sd.normal/1000).toFixed(3)} km${sd.estimates?' · 일부 추정':''}`:absent,true);
     addSummary(box,'삼성헬스 · 최고 6분',s6?`${fmt(s6.dist)} m`:'—',s6?`${speed(s6.dist,6).toFixed(2)} km/h · ${samsungSPM(s6,sd)}`:sd?'계산 가능 구간 없음':absent,true);
@@ -141,9 +155,9 @@ $('samsungImport').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
     try{if(file.size>20000000)throw new Error('HTML 파일이 너무 큽니다.');const data=parseSamsung(await file.text());attachSamsung(data,false);try{await cacheOp('readwrite',s=>s.put(data,SAMSUNG_CACHE_KEY));attachSamsung(data,true);}catch{ $('samsungStatus').textContent+=' · 저장 불가, 다음 실행 때 다시 선택'; }}catch(err){$('samsungStatus').textContent='삼성 가져오기 오류: '+err.message;}finally{e.target.value='';}
 };
-$('samsungClear').onclick=async()=>{if(!confirm('이 브라우저에 저장된 삼성헬스 비교 기록만 삭제할까요?'))return;try{await cacheOp('readwrite',s=>s.delete(SAMSUNG_CACHE_KEY));samsungData=null;samsungCalc=null;$('samsungStatus').textContent='삼성 기록 연결 해제 · 다시 연결하려면 HTML 선택';renderDay();}catch(err){$('samsungStatus').textContent='삼성 기록 삭제 실패: '+err.message;}};
+$('samsungClear').onclick=async()=>{if(!confirm('이 브라우저에 저장된 삼성헬스 비교 기록만 삭제할까요?'))return;try{await cacheOp('readwrite',s=>s.delete(SAMSUNG_CACHE_KEY));samsungData=null;samsungCalc=null;$('samsungStatus').textContent='삼성 기록 연결 해제 · 다시 연결하려면 HTML 선택';renderAll();}catch(err){$('samsungStatus').textContent='삼성 기록 삭제 실패: '+err.message;}};
 function manualFor(w) { if (!w)
-    return null; return Object.values(manual).filter(r => r && r.date >= w.a && r.date <= w.b && Number(r.km) > 0).at(-1) || null; }
+    return null; return Object.values(manual).filter(r => r && !isRecordExcluded(r.date) && r.date >= w.a && r.date <= w.b && Number(r.km) > 0).at(-1) || null; }
 function renderWeeks() { let sel = $('monthSelect'), old = sel.value; sel.replaceChildren(new Option('전체 월', 'ALL'), ...[...new Set(weeks.map(w => w.month))].map(m => new Option(m, m))); sel.value = [...sel.options].some(o => o.value === old) ? old : 'ALL'; let ws = weeks.filter(w => sel.value === 'ALL' || w.month === sel.value); if (!ws.some(w => w.id === selectedWeek))
     selectedWeek = ws[0]?.id; let box = $('weeks'); box.replaceChildren(); for (const w of ws) {
     let b = document.createElement('button');
@@ -168,9 +182,9 @@ function renderRank() { let tabs = $('rankTabs'); tabs.replaceChildren(); for (c
     let tr = body.insertRow();
     tr.insertCell().textContent = '기록 없음';
     return;
-} list.forEach((r, i) => { let tr = body.insertRow(); tr.insertCell().textContent = i + 1; let b = document.createElement('button'); b.textContent = r.date; b.onclick = () => { $('day').value = r.date; renderDay(); $('day').scrollIntoView({ block: 'center', behavior: 'smooth' }); }; tr.insertCell().append(b); for (let t of [timeRange(r.startMs, r.endMs) + (r.endMs - r.startMs > rankWin * M ? ' · 누락 연결' : ''), fmt(r.meters) + ' m', speed(r.meters, rankWin).toFixed(2) + ' km/h', pace(r.meters, rankWin)])
+} list.forEach((r, i) => { let tr = body.insertRow(); tr.insertCell().textContent = i + 1 + (r.source?' · '+r.source:''); let b = document.createElement('button'); b.textContent = r.date; b.onclick = () => { $('day').value = r.date; renderDay(); $('day').scrollIntoView({ block: 'center', behavior: 'smooth' }); }; tr.insertCell().append(b); for (let t of [r.source?r.spm:timeRange(r.startMs, r.endMs) + (r.endMs - r.startMs > rankWin * M ? ' · 누락 연결' : ''), fmt(r.meters) + ' m', speed(r.meters, rankWin).toFixed(2) + ' km/h', pace(r.meters, rankWin)])
     tr.insertCell().textContent = t; }); }
-function renderMonths() { const ms = [...new Set(Array.from({ length: SPAN }, (_, i) => ymd(dayStart(ymd(Date.now())) - i * D).slice(0, 7)))]; let head = $('monthHead'), body = $('monthBody'); head.replaceChildren(); body.replaceChildren(); let tr = head.insertRow(); for (let s of ['월', ...WINS.map(n => n + '분')]) {
+function renderMonths() { const ms = [...new Set(Array.from({ length: DISPLAY_SPAN }, (_, i) => ymd(dayStart(ymd(Date.now())) - i * D).slice(0, 7)))]; let head = $('monthHead'), body = $('monthBody'); head.replaceChildren(); body.replaceChildren(); let tr = head.insertRow(); for (let s of ['월', ...WINS.map(n => n + '분')]) {
     let th = document.createElement('th');
     th.textContent = s;
     tr.append(th);
@@ -183,22 +197,22 @@ function renderMonths() { const ms = [...new Set(Array.from({ length: SPAN }, (_
             td.textContent = fmt(r.meters) + ' m';
             let sub = document.createElement('small');
             sub.style.display = 'block';
-            sub.textContent = r.date.slice(5);
+            sub.textContent = r.date.slice(5)+(r.source?' · 삼성':'');
             td.append(sub);
         }
         else
             td.textContent = '—';
     }
 } }
-function renderAll() { let bounds = rangeNow(); $('day').min = ymd(bounds.start); $('day').max = ymd(Date.now()); if (!$('day').value)
-    $('day').value = [...days.keys()].filter(d => days.get(d).total > 0).at(-1) || ymd(Date.now()); $('counts').textContent = `거리 있는 날 ${[...days.values()].filter(v => v.total > 0).length}일${snapshot ? ' · 마지막 조회 ' + new Date(snapshot.savedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) : ''}`; renderDay(); renderWeeks(); renderRank(); renderMonths(); }
-function drawChart() { const c = $('chart'), v = days.get($('day').value), n = Number($('chartInterval').value), d = dayStart($('day').value); chartBins = Array.from({ length: 1440 / n }, (_, i) => ({ start: d + i * n * M, meters: 0, count: 0 })); for (const r of v?.rows || []) {
+function renderAll() { let bounds = rangeNow(); $('day').min = ymd(displayStart()); $('day').max = ymd(Date.now()); if (!$('day').value)
+    $('day').value = [...days.keys()].filter(d => days.get(d).total > 0).at(-1) || ymd(Date.now()); $('counts').textContent = `구글핏 거리 있는 날 ${[...days.values()].filter(v => v.total > 0).length}일 · 추가 삼성 기록 ${samsungData?Object.keys(samsungData).filter(isSamsungOnly).length:0}일${snapshot ? ' · 마지막 조회 ' + new Date(snapshot.savedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) : ''}`; renderDay(); renderWeeks(); renderRank(); renderMonths(); }
+function drawChart() { const c = $('chart'), date=$('day').value, v = days.get(date), old=isSamsungOnly(date), sel=$('chartInterval');sel.querySelector('option[value="1"]').disabled=old;if(old&&sel.value==='1')sel.value='10';const n = Number(sel.value), d = dayStart(date); chartBins = Array.from({ length: 1440 / n }, (_, i) => ({ start: d + i * n * M, meters: 0, count: 0 })); for (const r of v?.rows || []) {
     let i = Math.floor((r.startMs - d) / (n * M));
     if (chartBins[i]) {
         chartBins[i].meters += r.meters;
         chartBins[i].count++;
     }
-} let w = c.clientWidth || 300, h = 230, ratio = devicePixelRatio || 1; c.width = w * ratio; c.height = h * ratio; let g = c.getContext('2d'); g.scale(ratio, ratio); const cs = getComputedStyle(document.documentElement), mut = cs.getPropertyValue('--muted'), line = cs.getPropertyValue('--line'), bar = cs.getPropertyValue('--bar'); let l = 52, r = 10, t = 10, b = 28, pw = w - l - r, ph = h - t - b, max = Math.max(1, ...chartBins.map(x => x.meters)), step = Math.pow(10, Math.floor(Math.log10(max))) / 2; max = Math.ceil(max / step) * step; g.font = '11px system-ui'; g.fillStyle = mut; g.strokeStyle = line; for (let i = 0; i <= 4; i++) {
+} if(old){const sd=samsungCalc?.dayData(date);for(const [m,b] of sd?.bins||[]){const i=Math.floor(m/n);if(chartBins[i]){chartBins[i].meters+=b.dist;chartBins[i].count++;}}} let w = c.clientWidth || 300, h = 230, ratio = devicePixelRatio || 1; c.width = w * ratio; c.height = h * ratio; let g = c.getContext('2d'); g.scale(ratio, ratio); const cs = getComputedStyle(document.documentElement), mut = cs.getPropertyValue('--muted'), line = cs.getPropertyValue('--line'), bar = cs.getPropertyValue('--bar'); let l = 52, r = 10, t = 10, b = 28, pw = w - l - r, ph = h - t - b, max = Math.max(1, ...chartBins.map(x => x.meters)), step = Math.pow(10, Math.floor(Math.log10(max))) / 2; max = Math.ceil(max / step) * step; g.font = '11px system-ui'; g.fillStyle = mut; g.strokeStyle = line; for (let i = 0; i <= 4; i++) {
     let y = t + ph * i / 4;
     g.beginPath();
     g.moveTo(l, y);
@@ -210,7 +224,7 @@ function drawChart() { const c = $('chart'), v = days.get($('day').value), n = N
     let bh = x.meters / max * ph;
     g.fillRect(l + i * bw, t + ph - bh, Math.max(.5, bw - .6), bh);
 } }); g.fillStyle = mut; g.textAlign = 'center'; for (let i = 0; i <= 24; i += 6)
-    g.fillText(String(i).padStart(2, '0') + ':00', l + pw * i / 24, h - 8); $('chartInfo').textContent = '그래프를 누르면 해당 시간대의 거리가 표시됩니다.'; }
+    g.fillText(String(i).padStart(2, '0') + ':00', l + pw * i / 24, h - 8); $('chartInfo').textContent = old?'삼성 10분 집계 기반 · 그래프를 누르면 거리 표시':'그래프를 누르면 해당 시간대의 거리가 표시됩니다.'; }
 $('chart').addEventListener('pointerdown', e => { let c = $('chart'), x = e.clientX - c.getBoundingClientRect().left, i = Math.floor((x - 52) / (c.clientWidth - 62) * chartBins.length), v = chartBins[i], n = Number($('chartInterval').value); if (v)
     $('chartInfo').textContent = `${timeRange(v.start, v.start + n * M)} · ${v.count ? fmt(v.meters) + 'm' : '데이터 없음'}`; });
 window.addEventListener('resize', drawChart);
@@ -301,9 +315,9 @@ function shiftDay(n) { let dt = dayStart($('day').value) + n * D, s = ymd(dt); i
 $('prevDay').onclick = () => shiftDay(-1);
 $('nextDay').onclick = () => shiftDay(1);
 $('latestDay').onclick = () => { $('day').value = [...days.keys()].filter(d => days.get(d).total > 0).at(-1) || ymd(Date.now()); renderDay(); };
-$('useDay').onclick = () => { let d = $('day').value, w = weeks.find(w => d >= w.a && d <= w.b), r = days.get(d)?.peaks[6]; if (!w || !r)
+$('useDay').onclick = () => { let d = $('day').value, w = weeks.find(w => d >= w.a && d <= w.b), r = days.get(d)?.peaks[6]; if (isRecordExcluded(d)) return alert('자동차 운전 날짜는 최고 기록에 등록할 수 없습니다.'); if (!w || !r)
     return alert('선택 날짜의 6분 기록이 없습니다.'); $('monthSelect').value = 'ALL'; selectedWeek = w.id; renderWeeks(); $('manualDate').value = d; $('manualKm').value = (r.meters / 1000).toFixed(3); $('manualPace').value = pace(r.meters, 6); };
-$('saveManual').onclick = () => { let w = weeks.find(w => w.id === selectedWeek), date = $('manualDate').value, km = Number($('manualKm').value); if (!w || date < w.a || date > w.b || !(km > 0))
+$('saveManual').onclick = () => { let w = weeks.find(w => w.id === selectedWeek), date = $('manualDate').value, km = Number($('manualKm').value); if (isRecordExcluded(date)) return alert('자동차 운전 날짜는 최고 기록에 등록할 수 없습니다.'); if (!w || date < w.a || date > w.b || !(km > 0))
     return alert('선택 주의 날짜와 양수 거리(km)를 입력하세요.'); clearManualWeek(w); manual[w.id] = { date, km, pace: $('manualPace').value.trim() }; persistManual(); renderWeeks(); };
 $('deleteManual').onclick = () => { let w = weeks.find(w => w.id === selectedWeek); if (w) {
     clearManualWeek(w);
